@@ -1,0 +1,35 @@
+﻿import { NextResponse } from "next/server";
+import crypto from "crypto";
+
+export async function POST(req: Request) {
+  const { txnid, amount, productinfo, firstname, email, phone } = await req.json();
+  const key = process.env.PAYU_MERCHANT_KEY!;
+  const salt = process.env.PAYU_MERCHANT_SALT!;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+  const amountStr = Number(amount).toFixed(2);
+  // PayU India standard SHA-512 formula: key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5||||||salt
+  const hashString = `${key}|${txnid}|${amountStr}|${productinfo}|${firstname}|${email}|||||||||||${salt}`;
+  const hash = crypto.createHash("sha512").update(hashString).digest("hex");
+
+  const actionUrl =
+    process.env.PAYU_ENV === "prod"
+      ? "https://secure.payu.in/_payment"
+      : "https://test.payu.in/_payment";
+
+  return NextResponse.json({
+    actionUrl,
+    params: {
+      key,
+      txnid,
+      amount: amountStr,
+      productinfo,
+      firstname,
+      email,
+      phone,
+      surl: `${siteUrl}/api/payu/callback`,
+      furl: `${siteUrl}/api/payu/callback`,
+      hash,
+    },
+  });
+}

@@ -1,0 +1,92 @@
+﻿"use client";
+import { useRouter } from "next/navigation";
+import { Heart, ShoppingBag } from "lucide-react";
+import { Product } from "@/lib/supabase";
+import { useStore } from "@/context/StoreContext";
+
+export default function ProductCard({ product }: { product: Product }) {
+  const { addToCart, toggleWishlist, wishlistIds } = useStore();
+  const router = useRouter();
+  const saved = wishlistIds.includes(product.id);
+  const discount =
+    product.original_price && product.original_price > product.price
+      ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
+      : 0;
+
+  return (
+    <div className="bg-white rounded-2xl overflow-hidden border border-zinc-100 shadow-xs flex flex-col">
+      <div className="relative aspect-square bg-zinc-50 overflow-hidden">
+        <img
+          src={product.image_url}
+          alt={product.title}
+          className={`w-full h-full object-cover transition duration-300 hover:scale-105 ${
+            product.is_sold_out ? "opacity-60 grayscale" : ""
+          }`}
+        />
+        <button
+          type="button"
+          onClick={() => toggleWishlist(product.id)}
+          aria-label="Save item"
+          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-xs flex items-center justify-center shadow-xs"
+        >
+          <Heart
+            className={`w-4 h-4 ${
+              saved ? "fill-rose-500 text-rose-500" : "text-zinc-600"
+            }`}
+          />
+        </button>
+
+        {product.is_sold_out ? (
+          <span className="absolute top-2.5 left-2.5 bg-zinc-900/90 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
+            SOLD OUT
+          </span>
+        ) : discount > 0 ? (
+          <span className="absolute top-2.5 left-2.5 bg-rose-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full">
+            {discount}% OFF
+          </span>
+        ) : null}
+      </div>
+
+      <div className="p-3 flex-1 flex flex-col justify-between gap-2">
+        <div>
+          <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+            {product.category}
+          </p>
+          <h3 className="text-sm font-semibold text-zinc-900 line-clamp-1 mt-0.5">
+            {product.title}
+          </h3>
+          <div className="flex items-baseline gap-1.5 mt-1">
+            <span className="text-sm font-bold text-zinc-900">₹{product.price}</span>
+            {product.original_price && product.original_price > product.price && (
+              <span className="text-xs text-zinc-400 line-through">
+                ₹{product.original_price}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex gap-1.5 pt-1">
+          <button
+            type="button"
+            disabled={product.is_sold_out}
+            onClick={() => addToCart(product)}
+            className="flex-1 py-2 px-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 text-xs font-semibold flex items-center justify-center gap-1 disabled:opacity-50 transition"
+          >
+            <ShoppingBag className="w-3.5 h-3.5" />
+            Add
+          </button>
+          <button
+            type="button"
+            disabled={product.is_sold_out}
+            onClick={() => {
+              if (addToCart(product)) router.push("/checkout");
+            }}
+            className="flex-1 py-2 px-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold disabled:opacity-50 transition"
+          >
+            Buy Now
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

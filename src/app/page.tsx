@@ -1,69 +1,93 @@
-import Image from "next/image";
+﻿"use client";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import Header from "@/components/Header";
+import CategoryBar from "@/components/CategoryBar";
+import StoryCarousel from "@/components/StoryCarousel";
+import ProductCard from "@/components/ProductCard";
+import { Banner, Product, supabase } from "@/lib/supabase";
 
-export default function Home() {
+export default function HomePage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [activeCat, setActiveCat] = useState("For You");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<"new" | "low" | "high">("new");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([
+      supabase.from("products").select("*").order("created_at", { ascending: false }),
+      supabase.from("banners").select("*").eq("is_active", true).order("sort_order", { ascending: true }),
+    ]).then(([p, b]) => {
+      setProducts(p.data ?? []);
+      setBanners(b.data ?? []);
+      setLoading(false);
+    });
+  }, []);
+
+  const filtered = useMemo(() => {
+    let list = [...products];
+    if (activeCat === "Sale") list = list.filter((p) => p.original_price && p.original_price > p.price);
+    else if (activeCat !== "For You") list = list.filter((p) => p.category === activeCat);
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter((p) => p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+    }
+    if (sort === "low") list.sort((a, b) => a.price - b.price);
+    if (sort === "high") list.sort((a, b) => b.price - a.price);
+    return list;
+  }, [products, activeCat, search, sort]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main>
+      <Header search={search} onSearch={setSearch} />
+      <CategoryBar active={activeCat} onSelect={setActiveCat} />
+      <StoryCarousel banners={banners} onSelectCategory={setActiveCat} />
+
+      <section className="max-w-5xl mx-auto px-3 pt-6">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-xl font-serif font-bold text-zinc-900">
+            {activeCat === "For You" ? "Trending Drops" : activeCat}
+          </h2>
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as "new" | "low" | "high")}
+            className="text-xs font-medium bg-white border border-zinc-200 rounded-full px-3 py-1.5 outline-none"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            <option value="new">Newest</option>
+            <option value="low">Price: Low to High</option>
+            <option value="high">Price: High to Low</option>
+          </select>
         </div>
-      </main>
-    </div>
+
+        {loading ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-64 bg-white rounded-2xl animate-pulse" />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="bg-white rounded-2xl p-10 text-center text-sm text-zinc-500">
+            No crochet drops found in this category yet. Check back soon or add one from Admin!
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            {filtered.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      <footer className="max-w-5xl mx-auto px-4 pt-12 pb-6 text-center text-xs text-zinc-500 space-y-2">
+        <p className="font-serif text-sm text-zinc-800">The Velvet Yarn · 30K+ Community on Instagram</p>
+        <div className="flex justify-center gap-4">
+          <Link href="/privacy" className="underline">Privacy Policy</Link>
+          <Link href="/terms" className="underline">Terms & Conditions</Link>
+          <a href="mailto:support@thevelvetyarn.com" className="underline">support@thevelvetyarn.com</a>
+        </div>
+      </footer>
+    </main>
   );
 }
