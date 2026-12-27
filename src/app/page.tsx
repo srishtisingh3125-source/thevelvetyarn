@@ -16,23 +16,41 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     Promise.all([
       supabase.from("products").select("*").order("created_at", { ascending: false }),
-      supabase.from("banners").select("*").eq("is_active", true).order("sort_order", { ascending: true }),
+      supabase
+        .from("banners")
+        .select("*")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true }),
     ]).then(([p, b]) => {
+      if (!active) return;
+      if (p.error) console.error("Products fetch error:", p.error);
+      if (b.error) console.error("Banners fetch error:", b.error);
       setProducts(p.data ?? []);
       setBanners(b.data ?? []);
       setLoading(false);
     });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const filtered = useMemo(() => {
     let list = [...products];
-    if (activeCat === "Sale") list = list.filter((p) => p.original_price && p.original_price > p.price);
-    else if (activeCat !== "For You") list = list.filter((p) => p.category === activeCat);
+    if (activeCat === "Sale") {
+      list = list.filter((p) => p.original_price && p.original_price > p.price);
+    } else if (activeCat !== "For You") {
+      const target = activeCat.trim().toLowerCase();
+      list = list.filter((p) => (p.category ?? "").trim().toLowerCase() === target);
+    }
     if (search.trim()) {
       const q = search.toLowerCase();
-      list = list.filter((p) => p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
+      list = list.filter(
+        (p) =>
+          p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+      );
     }
     if (sort === "low") list.sort((a, b) => a.price - b.price);
     if (sort === "high") list.sort((a, b) => b.price - a.price);
@@ -81,11 +99,19 @@ export default function HomePage() {
       </section>
 
       <footer className="max-w-5xl mx-auto px-4 pt-12 pb-6 text-center text-xs text-zinc-500 space-y-2">
-        <p className="font-serif text-sm text-zinc-800">The Velvet Yarn · 30K+ Community on Instagram</p>
+        <p className="font-serif text-sm text-zinc-800">
+          The Velvet Yarn · 30K+ Community on Instagram
+        </p>
         <div className="flex justify-center gap-4">
-          <Link href="/privacy" className="underline">Privacy Policy</Link>
-          <Link href="/terms" className="underline">Terms & Conditions</Link>
-          <a href="mailto:support@thevelvetyarn.com" className="underline">support@thevelvetyarn.com</a>
+          <Link href="/privacy" className="underline">
+            Privacy Policy
+          </Link>
+          <Link href="/terms" className="underline">
+            Terms & Conditions
+          </Link>
+          <a href="mailto:support@thevelvetyarn.com" className="underline">
+            support@thevelvetyarn.com
+          </a>
         </div>
       </footer>
     </main>
