@@ -8,6 +8,16 @@ import { formatOrderId, getShippingWindow } from "@/lib/shipping";
 
 export default function CheckoutPage() {
   const { user, cart, cartTotal, clearCart, openAuthModal } = useStore();
+  const buyNowParam =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search).get("buyNow")
+      : null;
+  const activeItems =
+    buyNowParam && cart.length > 0 ? [cart[cart.length - 1]] : cart;
+  const checkoutTotal = activeItems.reduce(
+    (sum, item) => sum + Number(item.product.price || 0) * Number(item.qty || 1),
+    0
+  );
   const router = useRouter();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -20,14 +30,14 @@ export default function CheckoutPage() {
   const placeOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return openAuthModal("Please sign in with Gmail to place your order");
-    if (!cart.length) return alert("Your cart is empty");
+    if (!activeItems.length) return alert("Your cart is empty");
     setBusy(true);
 
     try {
       const now = new Date();
       const shipping = getShippingWindow(now);
       const txnid = "TVY" + now.getTime();
-      const items = cart.map((i) => ({
+      const items = activeItems.map((i) => ({
         id: i.product.id,
         title: i.product.title,
         price: i.product.price,
@@ -185,8 +195,8 @@ export default function CheckoutPage() {
           {busy
             ? "Processing..."
             : mode === "COD"
-              ? `Confirm COD Order · ₹${cartTotal}`
-              : `Pay ₹${cartTotal} via PayU`}
+              ? `Confirm COD Order · ₹${checkoutTotal}`
+              : `Pay ₹${checkoutTotal} via PayU`}
         </button>
       </form>
     </main>
