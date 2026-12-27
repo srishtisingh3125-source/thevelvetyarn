@@ -19,8 +19,10 @@ type StoreContextType = {
   wishlistIds: string[];
   addToCart: (product: Product, goToCheckout?: boolean) => boolean;
   updateQty: (productId: string, delta: number) => void;
+  removeFromCart: (productId: string) => void;
   clearCart: () => void;
   toggleWishlist: (productId: string) => Promise<void>;
+  moveToSaved: (productId: string) => Promise<void>;
   cartCount: number;
   cartTotal: number;
 };
@@ -97,6 +99,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+ const removeFromCart = (productId: string) => {
+    setCart((prev) => prev.filter((i) => i.product.id !== productId));
+  };
+
   const clearCart = () => setCart([]);
 
   const toggleWishlist = async (productId: string) => {
@@ -114,6 +120,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const moveToSaved = async (productId: string) => {
+    if (!user) {
+      openAuthModal("Sign in with Gmail to save your favorite crochet pieces");
+      return;
+    }
+    if (!wishlistIds.includes(productId)) {
+      setWishlistIds((p) => [...p, productId]);
+      await supabase.from("wishlist").insert({ user_id: user.id, product_id: productId });
+    }
+    removeFromCart(productId);
+  };
+
   const cartCount = cart.reduce((sum, i) => sum + i.qty, 0);
   const cartTotal = cart.reduce((sum, i) => sum + i.product.price * i.qty, 0);
 
@@ -123,7 +141,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         user, isAdmin, authModalOpen, authReason, openAuthModal,
         closeAuthModal: () => setAuthModalOpen(false),
         signInWithGoogle, signOut, cart, wishlistIds, addToCart,
-        updateQty, clearCart, toggleWishlist, cartCount, cartTotal,
+        updateQty, removeFromCart, clearCart, toggleWishlist, moveToSaved, cartCount, cartTotal,
       }}
     >
       {children}
