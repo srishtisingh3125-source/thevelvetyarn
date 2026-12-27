@@ -21,7 +21,9 @@ export default function CheckoutPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [pincode, setPincode] = useState("");
   const [address, setAddress] = useState("");
+  const [landmark, setLandmark] = useState("");
   const [mode, setMode] = useState<"PAYU" | "COD">("PAYU");
   const [busy, setBusy] = useState(false);
 
@@ -54,9 +56,9 @@ export default function CheckoutPage() {
           customer_email: user.email,
           customer_name: name.trim(),
           phone: phone.trim(),
-          address: address.trim(),
+          address: `${address.trim()}${landmark.trim() ? `, Near ${landmark.trim()}` : ""} - ${pincode.trim()}`,
           items,
-          total_amount: cartTotal,
+          total_amount: checkoutTotal,
           payment_method: mode,
           payment_status: mode === "COD" ? "COD_CONFIRMED" : "PENDING",
           expected_delivery_start: shipping.startIso,
@@ -81,8 +83,8 @@ export default function CheckoutPage() {
             email: user.email,
             customerName: name.trim(),
             paymentMethod: "Cash on Delivery (COD)",
-            totalAmount: cartTotal,
-            shippingAddress: address.trim(),
+            totalAmount: checkoutTotal,
+            shippingAddress: `${address.trim()}${landmark.trim() ? `, Near ${landmark.trim()}` : ""} - ${pincode.trim()}`,
             items,
           }),
         }).catch((err) => console.error("COD confirmation email trigger failed:", err));
@@ -97,9 +99,9 @@ export default function CheckoutPage() {
       const res = await fetch("/api/payu/initiate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+       body: JSON.stringify({
           txnid,
-          amount: cartTotal,
+          amount: checkoutTotal,
           firstname: name.trim(),
           email: user.email,
           phone: phone.trim(),
@@ -127,34 +129,114 @@ export default function CheckoutPage() {
   };
 
   return (
-    <main>
-      <Header />
-      <form onSubmit={placeOrder} className="max-w-xl mx-auto px-3 py-5 space-y-4">
-        <h1 className="text-xl font-serif font-bold">Checkout</h1>
+    <main className="min-h-screen bg-rose-50/30 pb-14">
+      <Header showBack backHref="/cart" />
+      <form onSubmit={placeOrder} className="max-w-xl mx-auto px-3 sm:px-4 py-5 space-y-4">
+        <div className="flex items-baseline justify-between">
+          <h1 className="text-2xl font-serif font-bold text-zinc-900">Checkout</h1>
+          <span className="text-xs font-semibold text-zinc-700">
+            {activeItems.length} {activeItems.length === 1 ? "item" : "items"} · ₹{checkoutTotal}
+          </span>
+        </div>
 
-        <div className="bg-white rounded-2xl p-4 space-y-3">
-          <input
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Full Name"
-            className="w-full border rounded-xl px-3 py-2.5 text-sm"
-          />
-          <input
-            required
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="Phone Number"
-            className="w-full border rounded-xl px-3 py-2.5 text-sm"
-          />
-          <textarea
-            required
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="Full Delivery Address & Pincode"
-            rows={3}
-            className="w-full border rounded-xl px-3 py-2.5 text-sm"
-          />
+        <div className="bg-white rounded-3xl border border-rose-100 p-4 sm:p-5 space-y-3.5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-semibold text-zinc-900">Delivery Details</p>
+            <span className="text-[11px] text-zinc-400">* Required fields</span>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">
+              Full Name <span className="text-rose-600">*</span>
+            </label>
+            <input
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Srishti Singh"
+              className="w-full border border-zinc-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 rounded-xl px-3.5 py-2.5 text-sm outline-none transition"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 mb-1">
+                Phone Number <span className="text-rose-600">*</span>
+              </label>
+              <input
+                required
+                type="tel"
+                inputMode="numeric"
+                maxLength={15}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="10-digit mobile number"
+                className="w-full border border-zinc-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 rounded-xl px-3.5 py-2.5 text-sm outline-none transition"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 mb-1">
+                Pincode <span className="text-rose-600">*</span>
+              </label>
+              <input
+                required
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={pincode}
+                onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
+                placeholder="6-digit PIN"
+                className="w-full border border-zinc-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 rounded-xl px-3.5 py-2.5 text-sm outline-none transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 mb-1">
+              House / Flat, Street &amp; Locality <span className="text-rose-600">*</span>
+            </label>
+            <textarea
+              required
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="House/Flat no., building, street, city, state"
+              rows={3}
+              className="w-full border border-zinc-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 rounded-xl px-3.5 py-2.5 text-sm outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-600 mb-1">
+              Landmark / Delivery Note <span className="text-zinc-400">(optional)</span>
+            </label>
+            <input
+              value={landmark}
+              onChange={(e) => setLandmark(e.target.value)}
+              placeholder="Near park, gate code, gift note..."
+              className="w-full border border-zinc-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 rounded-xl px-3.5 py-2.5 text-sm outline-none transition"
+            />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-3xl border border-rose-100 p-4 sm:p-5 space-y-2 shadow-sm">
+          <div className="flex items-center justify-between text-sm font-semibold text-zinc-900">
+            <span>Order Summary</span>
+            <span>₹{checkoutTotal.toLocaleString("en-IN")}</span>
+          </div>
+          <div className="divide-y divide-zinc-100 text-xs">
+            {activeItems.map((i) => (
+              <div key={i.product.id} className="py-1.5 flex items-center justify-between gap-2">
+                <span className="text-zinc-700 truncate">
+                  {i.product.title} × {i.qty}
+                </span>
+                <span className="font-semibold text-zinc-900 shrink-0">
+                  ₹{(Number(i.product.price || 0) * Number(i.qty || 1)).toLocaleString("en-IN")}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="bg-white rounded-2xl p-4 space-y-1.5 text-xs text-zinc-600">
@@ -163,8 +245,11 @@ export default function CheckoutPage() {
             Expected delivery: <strong>{previewWindow.label}</strong> from order date.
           </p>
           <p>
-            Order reference format: <strong>{formatOrderId("PREVIEW")}</strong> · Invoice &
+            Order reference format: <strong>{formatOrderId("PREVIEW")}</strong> · Invoice &amp;
             confirmation sent to <strong>{user?.email || "your registered Gmail"}</strong>.
+          </p>
+          <p className="text-[11px] text-zinc-500">
+            Refund Policy: Eligible within <strong>7 days from the delivered date</strong>.
           </p>
         </div>
 

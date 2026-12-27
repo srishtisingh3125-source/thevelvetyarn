@@ -5,11 +5,16 @@ import { useStore } from "@/context/StoreContext";
 
 export default function CartPage() {
   const { cart, updateQty, removeFromCart, moveToSaved, cartTotal } = useStore();
-  return (
-    <main>
-      <Header />
-      <div className="max-w-xl mx-auto px-3 py-5 space-y-3">
-        <h1 className="text-xl font-serif font-bold">Your Cart</h1>
+ return (
+    <main className="min-h-screen bg-rose-50/30 pb-12">
+      <Header showBack backHref="/" />
+      <div className="max-w-xl mx-auto px-3 sm:px-4 py-5 space-y-3">
+        <div className="flex items-baseline justify-between">
+          <h1 className="text-2xl font-serif font-bold text-zinc-900">Your Cart</h1>
+          <Link href="/saved" className="text-xs font-semibold text-rose-700 underline underline-offset-2">
+            View Saved
+          </Link>
+        </div>
         {cart.length === 0 ? (
           <div className="bg-white rounded-2xl p-8 text-center text-sm text-zinc-500">
             Your cart is empty. <Link href="/" className="underline text-zinc-900">Explore crochet drops</Link>
@@ -50,7 +55,7 @@ export default function CartPage() {
               <span className="font-semibold">Total</span>
               <span className="text-lg font-bold">₹{cartTotal}</span>
             </div>
-            <Link href="/checkout" className="block w-full text-center py-3.5 rounded-2xl bg-zinc-900 text-white font-semibold text-sm">
+            <Link href="/checkout" className="block w-full text-center py-3.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-sm shadow-sm active:scale-[0.99] transition">
               Proceed to Checkout
             </Link>
           </>

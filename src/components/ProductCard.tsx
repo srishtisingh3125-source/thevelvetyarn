@@ -5,7 +5,7 @@ import { Product } from "@/lib/supabase";
 import { useStore } from "@/context/StoreContext";
 
 export default function ProductCard({ product }: { product: Product }) {
-  const { addToCart, toggleWishlist, wishlistIds } = useStore();
+  const { addToCart, toggleWishlist, wishlistIds, openProductModal } = useStore() as any;
   const router = useRouter();
   const saved = wishlistIds.includes(product.id);
   const discount =
@@ -16,16 +16,33 @@ export default function ProductCard({ product }: { product: Product }) {
   return (
     <div className="bg-white rounded-2xl overflow-hidden border border-zinc-100 shadow-xs flex flex-col">
       <div className="relative aspect-square bg-zinc-50 overflow-hidden">
-        <img
-          src={product.image_url}
-          alt={product.title}
-          className={`w-full h-full object-cover transition duration-300 hover:scale-105 ${
-            product.is_sold_out ? "opacity-60 grayscale" : ""
-          }`}
-        />
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => openProductModal?.(product)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openProductModal?.(product);
+            }
+          }}
+          className="w-full h-full cursor-pointer"
+          aria-label={`View ${product.title}`}
+        >
+          <img
+            src={product.image_url}
+            alt={product.title}
+            className={`w-full h-full object-cover transition duration-300 hover:scale-105 ${
+              product.is_sold_out ? "opacity-60 grayscale" : ""
+            }`}
+          />
+        </div>
         <button
           type="button"
-          onClick={() => toggleWishlist(product.id)}
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleWishlist(product.id);
+          }}
           aria-label="Save item"
           className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur-xs flex items-center justify-center shadow-xs"
         >
@@ -52,9 +69,13 @@ export default function ProductCard({ product }: { product: Product }) {
           <p className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
             {product.category}
           </p>
-          <h3 className="text-sm font-semibold text-zinc-900 line-clamp-1 mt-0.5">
+         <button
+            type="button"
+            onClick={() => openProductModal?.(product)}
+            className="text-left text-sm font-semibold text-zinc-900 line-clamp-1 mt-0.5 hover:underline"
+          >
             {product.title}
-          </h3>
+          </button>
           <div className="flex items-baseline gap-1.5 mt-1">
             <span className="text-sm font-bold text-zinc-900">₹{product.price}</span>
             {product.original_price && product.original_price > product.price && (
@@ -79,7 +100,7 @@ export default function ProductCard({ product }: { product: Product }) {
             type="button"
             disabled={product.is_sold_out}
             onClick={() => {
-              if (addToCart(product)) router.push("/checkout");
+              if (addToCart(product)) router.push("/checkout?buyNow=1");
             }}
             className="flex-1 py-2 px-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold disabled:opacity-50 transition"
           >
