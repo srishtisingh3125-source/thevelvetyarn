@@ -63,15 +63,15 @@ export default function HomePage() {
       <CategoryBar active={activeCat} onSelect={setActiveCat} />
       <StoryCarousel banners={banners} onSelectCategory={setActiveCat} />
 
-      <section className="max-w-5xl mx-auto px-3 pt-6">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-xl font-serif font-bold text-zinc-900">
+      <section className="max-w-5xl mx-auto px-3.5 pt-6">
+        <div className="flex items-center justify-between mb-3.5">
+          <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#1e1619]">
             {activeCat === "For You" ? "Trending Drops" : activeCat}
           </h2>
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as "new" | "low" | "high")}
-            className="text-xs font-medium bg-white border border-zinc-200 rounded-full px-3 py-1.5 outline-none"
+            className="text-xs font-semibold text-[#1e1619] bg-white border border-[#e3cdc6] focus:border-[#9f2b4e] rounded-full px-3.5 py-1.5 outline-none shadow-2xs"
           >
             <option value="new">Newest</option>
             <option value="low">Price: Low to High</option>
@@ -80,17 +80,17 @@ export default function HomePage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-64 bg-white rounded-2xl animate-pulse" />
+              <div key={i} className="h-72 silk-card rounded-3xl animate-pulse" />
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="bg-white rounded-2xl p-10 text-center text-sm text-zinc-500">
+          <div className="silk-card rounded-3xl p-10 text-center text-sm text-[#5c4f54]">
             No crochet drops found in this category yet. Check back soon or add one from Admin!
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
             {filtered.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -98,18 +98,18 @@ export default function HomePage() {
         )}
       </section>
 
-      <footer className="max-w-5xl mx-auto px-4 pt-12 pb-6 text-center text-xs text-zinc-500 space-y-2">
-        <p className="font-serif text-sm text-zinc-800">
+      <footer className="max-w-5xl mx-auto px-4 pt-12 pb-8 text-center text-xs text-[#5c4f54] space-y-2.5">
+        <p className="font-serif text-sm font-semibold text-[#1e1619]">
           The Velvet Yarn · 30K+ Community on Instagram
         </p>
-        <div className="flex justify-center gap-4">
-          <Link href="/privacy" className="underline">
+        <div className="flex flex-wrap justify-center gap-4">
+          <Link href="/privacy" className="underline text-[#4a3940] hover:text-[#9f2b4e]">
             Privacy Policy
           </Link>
-          <Link href="/terms" className="underline">
-            Terms & Conditions
+          <Link href="/terms" className="underline text-[#4a3940] hover:text-[#9f2b4e]">
+            Terms &amp; Conditions
           </Link>
-          <a href="mailto:support@thevelvetyarn.com" className="underline">
+          <a href="mailto:support@thevelvetyarn.com" className="underline text-[#4a3940] hover:text-[#9f2b4e]">
             support@thevelvetyarn.com
           </a>
         </div>

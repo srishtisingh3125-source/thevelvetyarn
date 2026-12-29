@@ -1,26 +1,63 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --velvet-bg: #faf5f2;
+  --velvet-surface: #ffffff;
+  --velvet-silk: #f4eae6;
+  --velvet-ink: #1e1619;
+  --velvet-muted: #5c4f54;
+  --velvet-rose: #9f2b4e;
+  --velvet-rose-soft: #fde8ef;
+  --velvet-border: #ead8d2;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--velvet-bg) !important;
+  color: var(--velvet-ink) !important;
+  overflow-x: hidden;
+}
+
+/* Subtle woven silk & velvet-yarn sheen across every page */
+.velvet-atelier-bg {
+  background-color: var(--velvet-bg);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(196, 92, 126, 0.12), transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(212, 163, 115, 0.14), transparent 40%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(159, 43, 78, 0.018) 0px,
+      rgba(159, 43, 78, 0.018) 1px,
+      transparent 1px,
+      transparent 9px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(92, 79, 84, 0.018) 0px,
+      rgba(92, 79, 84, 0.018) 1px,
+      transparent 1px,
+      transparent 9px
+    );
+}
+
+.silk-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fffbfa 100%);
+  border: 1px solid var(--velvet-border);
+  box-shadow: 0 10px 30px -18px rgba(56, 24, 36, 0.22);
+}
+
+.velvet-btn-primary {
+  background: linear-gradient(135deg, #2b1820 0%, #5c2235 55%, #8f2d4c 100%);
+  color: #fff7f9;
+}
+
+.velvet-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+@layer base {
+  :root {
+    --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    --font-serif: var(--font-serif), ui-serif, Georgia, serif;
+  }
 }
