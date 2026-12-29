@@ -3,7 +3,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { User } from "@supabase/supabase-js";
 import { ADMIN_EMAIL, Product, supabase } from "@/lib/supabase";
-import ProductDetailModal from "@/components/ProductDetailModal";
 
 export type CartItem = { product: Product; qty: number };
 
@@ -38,8 +37,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authReason, setAuthReason] = useState("Sign in with Google to continue");
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
-  const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+const [wishlistIds, setWishlistIds] = useState<string[]>([]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
@@ -147,14 +145,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         closeAuthModal: () => setAuthModalOpen(false),
         signInWithGoogle, signOut, cart, wishlistIds, addToCart,
         updateQty, removeFromCart, clearCart, toggleWishlist, moveToSaved,
-        activeProduct,
-        openProductModal: (product: Product) => setActiveProduct(product),
-        closeProductModal: () => setActiveProduct(null),
+        activeProduct: null,
+        openProductModal: () => {},
+        closeProductModal: () => {},
         cartCount, cartTotal,
       }}
     >
       {children}
-      <ProductDetailModal />
     </StoreContext.Provider>
   );
 }
