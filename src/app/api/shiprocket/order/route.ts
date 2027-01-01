@@ -1,5 +1,12 @@
 ﻿import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 
+function getSupabaseAdmin() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return null;
+  return createClient(url, serviceKey, { auth: { persistSession: false } });
+}
 async function getShiprocketToken() {
   const email = process.env.SHIPROCKET_EMAIL;
   const password = process.env.SHIPROCKET_PASSWORD;
@@ -22,8 +29,12 @@ async function getShiprocketToken() {
 }
 
 export async function POST(req: NextRequest) {
-  try {
+ try {
     const body = await req.json();
+    if (!body?.txnid) {
+      return NextResponse.json({ error: "Missing txnid" }, { status: 400 });
+    }
+
     const token = await getShiprocketToken();
 
     const orderDate = new Date().toISOString().slice(0, 16).replace("T", " ");
@@ -50,7 +61,7 @@ export async function POST(req: NextRequest) {
     const payload = {
       order_id: String(body.txnid),
       order_date: orderDate,
-      pickup_location: process.env.SHIPROCKET_PICKUP_LOCATION || "Primary",
+      pickup_location: process.env.SHIPROCKET_PICKUP_LOCATION || "Home",
       billing_customer_name: firstName,
       billing_last_name: lastName,
       billing_address: String(body.address || ""),
@@ -88,10 +99,38 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const shiprocketOrderId = srData.order_id ? String(srData.order_id) : null;
+    const shiprocketShipmentId = srData.shipment_id ? String(srData.shipment_id) : null;
+
+    let dbUpdated = false;
+    let dbError: string | null = null;
+    const supabaseAdmin = getSupabaseAdmin();
+
+    if (shiprocketOrderId && supabaseAdmin) {
+      const { error } = await supabaseAdmin
+        .from("orders")
+        .update({
+          shiprocket_order_id: shiprocketOrderId,
+          shiprocket_shipment_id: shiprocketShipmentId,
+        })
+        .match(body.orderId ? { id: body.orderId } : { txnid: String(body.txnid) });
+
+      if (error) {
+        dbError = error.message;
+        console.error("Failed to save Shiprocket IDs in /api/shiprocket/order:", error.message);
+      } else {
+        dbUpdated = true;
+      }
+    } else if (!supabaseAdmin) {
+      dbError = "Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY";
+    }
+
     return NextResponse.json({
-      shiprocket_order_id: srData.order_id ? String(srData.order_id) : null,
-      shipment_id: srData.shipment_id ? String(srData.shipment_id) : null,
+      shiprocket_order_id: shiprocketOrderId,
+      shipment_id: shiprocketShipmentId,
       status: srData.status ?? null,
+      db_updated: dbUpdated,
+      db_error: dbError,
     });
   } catch (err: any) {
     return NextResponse.json(

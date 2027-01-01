@@ -37,6 +37,8 @@ function OrdersContent() {
 
   const [order, setOrder] = useState<OrderReceipt | null>(null);
   const [loadingOrder, setLoadingOrder] = useState(false);
+  const [lookupInput, setLookupInput] = useState("");
+  const [lookupError, setLookupError] = useState("");
 
   useEffect(() => {
     if (success === "cod" || payment === "success" || payment === "paid") {
@@ -72,6 +74,32 @@ function OrdersContent() {
 
   const absoluteParcelOrderId = order?.shiprocket_order_id || srOrderIdParam || null;
   const shipping = getShippingWindow(order?.created_at || new Date());
+
+  async function handleManualLookup(e: React.FormEvent) {
+    e.preventDefault();
+    setLookupError("");
+    const val = lookupInput.trim();
+    if (!val) return;
+
+    setLoadingOrder(true);
+    try {
+      const paramKey = val.toUpperCase().startsWith("TVY") ? "txnid" : "orderId";
+      const res = await fetch(`/api/orders/lookup?${paramKey}=${encodeURIComponent(val)}`, {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.order) {
+        setOrder(null);
+        setLookupError("No matching order found. Check your TVY Txn ID or Order ID.");
+      } else {
+        setOrder(data.order);
+      }
+    } catch {
+      setLookupError("Could not look up order right now.");
+    } finally {
+      setLoadingOrder(false);
+    }
+  }
 
   return (
     <div className="max-w-2xl mx-auto px-3.5 sm:px-4 py-5 atelier-scroll-pad space-y-4">
@@ -247,9 +275,29 @@ function OrdersContent() {
           </p>
           <p className="text-xs leading-relaxed max-w-md mx-auto">
             Parcel Order IDs and AWB tracking numbers are generated in Shiprocket at pickup and
-            printed directly on your shipping label.
+            printed directly on your shipping label. Enter your <strong>TVY...</strong> transaction
+            ID or Order ID below to view a receipt.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          <form
+            onSubmit={handleManualLookup}
+            className="flex items-center justify-center gap-2 max-w-sm mx-auto pt-1 relative z-10"
+          >
+            <input
+              type="text"
+              value={lookupInput}
+              onChange={(e) => setLookupInput(e.target.value)}
+              placeholder="TVY... or Order ID"
+              className="flex-1 border border-[#e3cdc6] bg-white rounded-xl px-3 py-2 text-xs text-[#1e1619] outline-none"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-[#2b1820] text-white text-xs font-semibold shrink-0 cursor-pointer"
+            >
+              Find
+            </button>
+          </form>
+          {lookupError && <p className="text-xs text-[#9f2b4e]">{lookupError}</p>}
+          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1 relative z-10">
             <Link
               href="/"
               className="velvet-btn-primary px-5 py-2.5 rounded-2xl text-xs font-semibold"
@@ -271,7 +319,7 @@ function OrdersContent() {
 
 export default function OrdersPage() {
   return (
-    <main className="min-h-screen velvet-atelier-bg text-[#1e1619]">
+    <main className="min-h-screen velvet-atelier-bg text-[#1e1619] relative z-0">
       <Header showBack backHref="/" />
       <Suspense fallback={<div className="max-w-2xl mx-auto px-3 py-5 text-sm">Loading...</div>}>
         <OrdersContent />

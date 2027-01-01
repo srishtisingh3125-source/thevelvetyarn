@@ -32,6 +32,9 @@ function CheckoutForm() {
     e.preventDefault();
     if (!user) return openAuthModal("Please sign in with Gmail to place your order");
     if (!activeItems.length) return alert("Your cart is empty");
+    if (!Number.isFinite(checkoutTotal) || checkoutTotal <= 0) {
+      return alert("Invalid order total");
+    }
     const cleanPhone = phone.replace(/\D/g, "");
     if (cleanPhone.length < 10) return alert("Please enter a valid 10-digit mobile number");
     if (!/^\d{6}$/.test(pincode.trim())) return alert("Please enter a valid 6-digit PIN code");
@@ -85,6 +88,7 @@ function CheckoutForm() {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
+              orderId,
               txnid,
               customerName: name.trim(),
               email: user.email,
@@ -99,15 +103,8 @@ function CheckoutForm() {
           const srData = await srRes.json();
           if (srRes.ok && srData?.shiprocket_order_id) {
             srOrderId = String(srData.shiprocket_order_id);
-            const { error: srUpdateErr } = await supabase
-              .from("orders")
-              .update({
-                shiprocket_order_id: srOrderId,
-                shiprocket_shipment_id: srData.shipment_id ? String(srData.shipment_id) : null,
-              })
-              .eq("id", orderId);
-            if (srUpdateErr) {
-              console.error("Failed to save COD Shiprocket IDs:", srUpdateErr.message);
+            if (srData.db_error) {
+              console.error("Shiprocket DB persistence warning:", srData.db_error);
             }
           } else {
             console.error("Shiprocket COD response error:", srData);
