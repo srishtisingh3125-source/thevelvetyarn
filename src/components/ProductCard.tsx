@@ -82,15 +82,15 @@ export default function ProductCard({ product }: { product: Product }) {
           </div>
         </div>
 
-        <div className="flex gap-1.5 pt-1">
+        <div className="grid grid-cols-2 gap-1.5 pt-1">
           <button
             type="button"
             disabled={product.is_sold_out}
             onClick={() => addToCart(product)}
-            className="flex-1 min-h-[40px] py-2 px-2 rounded-xl bg-[#f7ece8] hover:bg-[#efe0da] border border-[#e3cdc6] text-[#2b1820] text-[11px] font-semibold flex items-center justify-center gap-1 active:scale-[0.98] disabled:opacity-50 transition"
+            className="min-h-[40px] py-2 px-2 rounded-xl bg-[#f7ece8] hover:bg-[#efe0da] border border-[#e3cdc6] text-[#2b1820] text-[11px] font-semibold whitespace-nowrap flex items-center justify-center gap-1 active:scale-[0.98] disabled:opacity-50 transition"
           >
             <ShoppingBag className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
-            Add to Bag
+            <span>Add</span>
           </button>
           <button
             type="button"
@@ -98,7 +98,7 @@ export default function ProductCard({ product }: { product: Product }) {
             onClick={() => {
               if (addToCart(product)) router.push("/checkout?buyNow=1");
             }}
-            className="flex-1 min-h-[40px] py-2 px-2 rounded-xl velvet-btn-primary text-[11px] font-semibold active:scale-[0.98] disabled:opacity-50 transition"
+            className="min-h-[40px] py-2 px-2 rounded-xl velvet-btn-primary text-[11px] font-semibold whitespace-nowrap flex items-center justify-center active:scale-[0.98] disabled:opacity-50 transition"
           >
             Buy Now
           </button>

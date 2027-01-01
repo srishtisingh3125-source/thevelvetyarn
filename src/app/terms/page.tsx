@@ -62,8 +62,8 @@ export default function TermsPage() {
           <Link href="/privacy" className="underline hover:text-[#1e1619]">
             Privacy Policy
           </Link>
-          <Link href="/orders" className="underline hover:text-[#1e1619]">
-            Back to My Orders
+          <Link href="/" className="underline hover:text-[#9f2b4e]">
+            Back to Home
           </Link>
         </div>
       </article>

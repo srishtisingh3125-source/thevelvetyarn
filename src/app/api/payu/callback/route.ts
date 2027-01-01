@@ -1,6 +1,7 @@
 ﻿import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { sendOrderConfirmationEmail, InvoiceItem } from "@/lib/email";
+import { createAndSaveShiprocketOrder } from "@/lib/shiprocket";
 
 function getSupabaseAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -30,7 +31,8 @@ export async function POST(req: Request) {
   const postedName = String(formData.get("firstname") || "");
   const postedAmount = Number(formData.get("amount") || 0);
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  let srOrderId = "";
 
   if (status === "success") {
     try {
@@ -66,8 +68,42 @@ export async function POST(req: Request) {
             })
             .eq("id", order.id);
 
+          srOrderId = order.shiprocket_order_id ? String(order.shiprocket_order_id) : "";
+          const rawAddr = String(order.shipping_address ?? order.address ?? "").trim();
+          const pinMatch = rawAddr.match(/\b(\d{6})\b/);
           const recipientEmail =
             order.customer_email || order.user_email || order.email || postedEmail;
+
+          if (!srOrderId) {
+            try {
+              const srResult = await createAndSaveShiprocketOrder({
+                orderId: order.id,
+                txnid: String(order.txnid || order.payu_txnid || txnid || order.id),
+                customerName: String(order.customer_name || postedName || "Customer"),
+                email: String(recipientEmail || "support@thevelvetyarn.com"),
+                phone: String(order.phone || ""),
+                address: rawAddr,
+                pincode: pinMatch ? pinMatch[1] : "201301",
+                paymentMethod: "PAYU",
+                totalAmount: Number(
+                  order.total_amount ?? order.total ?? (postedAmount || 0)
+                ),
+                items: Array.isArray(order.items) ? order.items : [],
+              });
+              if (srResult.shiprocket_order_id) {
+                srOrderId = srResult.shiprocket_order_id;
+                await supabaseAdmin
+                  .from("orders")
+                  .update({
+                    shiprocket_order_id: srResult.shiprocket_order_id,
+                    shiprocket_shipment_id: srResult.shiprocket_shipment_id,
+                  })
+                  .eq("id", order.id);
+              }
+            } catch (srErr) {
+              console.error("Shiprocket prepaid order creation failed:", srErr);
+            }
+          }
 
           if (recipientEmail && !order.invoice_sent_at) {
             await sendOrderConfirmationEmail({
@@ -79,7 +115,7 @@ export async function POST(req: Request) {
               totalAmount: Number(
                 order.total_amount ?? order.total ?? (postedAmount || 0)
               ),
-              shippingAddress: order.shipping_address ?? order.address ?? null,
+              shippingAddress: rawAddr || null,
               items: parseItems(order.items),
             });
 
@@ -95,8 +131,10 @@ export async function POST(req: Request) {
     }
   }
 
+  const srParam = srOrderId ? `&srOrderId=${encodeURIComponent(srOrderId)}` : "";
+
   return NextResponse.redirect(
-    `${siteUrl}/orders?payment=${encodeURIComponent(status)}&txnid=${encodeURIComponent(txnid)}`,
+    `${siteUrl}/orders?payment=${encodeURIComponent(status)}&txnid=${encodeURIComponent(txnid)}${srParam}`,
     { status: 303 }
   );
 }

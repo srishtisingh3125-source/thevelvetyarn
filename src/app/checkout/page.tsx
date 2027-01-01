@@ -77,23 +77,59 @@ function CheckoutForm() {
       const orderId = insertedOrder?.id ?? txnid;
 
       if (mode === "COD") {
+        const fullAddress = `${address.trim()}${landmark.trim() ? `, Near ${landmark.trim()}` : ""}`;
+        let srOrderId = "";
+
+        try {
+          const srRes = await fetch("/api/shiprocket/order", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              txnid,
+              customerName: name.trim(),
+              email: user.email,
+              phone: phone.trim(),
+              address: fullAddress,
+              pincode: pincode.trim(),
+              paymentMethod: "COD",
+              totalAmount: checkoutTotal,
+              items,
+            }),
+          });
+          const srData = await srRes.json();
+          if (srRes.ok && srData?.shiprocket_order_id) {
+            srOrderId = String(srData.shiprocket_order_id);
+            await supabase
+              .from("orders")
+              .update({
+                shiprocket_order_id: srData.shiprocket_order_id,
+                shiprocket_shipment_id: srData.shipment_id ?? null,
+              })
+              .eq("id", orderId);
+          }
+        } catch (srErr) {
+          console.error("Shiprocket order creation failed:", srErr);
+        }
+
         fetch("/api/orders/confirm-email", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             orderId,
+            shiprocketOrderId: srOrderId || undefined,
             email: user.email,
             customerName: name.trim(),
             paymentMethod: "Cash on Delivery (COD)",
             totalAmount: checkoutTotal,
-            shippingAddress: `${address.trim()}${landmark.trim() ? `, Near ${landmark.trim()}` : ""} - ${pincode.trim()}`,
+            shippingAddress: `${fullAddress} - ${pincode.trim()}`,
             items,
           }),
         }).catch((err) => console.error("COD confirmation email trigger failed:", err));
 
         clearCart();
+        const srParam = srOrderId ? `&srOrderId=${encodeURIComponent(srOrderId)}` : "";
         router.push(
-          `/orders?success=cod&orderId=${encodeURIComponent(String(orderId))}&txnid=${encodeURIComponent(txnid)}`
+          `/orders?success=cod&orderId=${encodeURIComponent(String(orderId))}&txnid=${encodeURIComponent(txnid)}${srParam}`
         );
         return;
       }
