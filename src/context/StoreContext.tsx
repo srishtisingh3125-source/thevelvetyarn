@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { User } from "@supabase/supabase-js";
 import { ADMIN_EMAIL, Product, supabase } from "@/lib/supabase";
 
@@ -106,7 +106,12 @@ const [wishlistIds, setWishlistIds] = useState<string[]>([]);
     setCart((prev) => prev.filter((i) => i.product.id !== productId));
   };
 
-  const clearCart = () => setCart([]);
+  const clearCart = useCallback(() => {
+    try {
+      localStorage.removeItem("tvy_cart");
+    } catch {}
+    setCart((prev) => (prev.length === 0 ? prev : []));
+  }, []);
 
   const toggleWishlist = async (productId: string) => {
     if (!user) {

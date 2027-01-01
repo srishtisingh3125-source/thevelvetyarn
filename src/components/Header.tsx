@@ -2,8 +2,19 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Heart, LogOut, Package, ShieldCheck, FileText, Search, ShoppingCart, User } from "lucide-react";
+import { ArrowLeft, Heart, LogOut, Package, ShieldCheck, FileText, Search, ShoppingCart, User, X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
+import { supabase } from "@/lib/supabase";
+
+type SearchSuggestion = {
+  id: string;
+  title: string;
+  category?: string | null;
+  price: number;
+  image_url?: string | null;
+};
+
+let cachedCatalog: SearchSuggestion[] | null = null;
 
 export default function Header({
   search = "",
@@ -19,7 +30,64 @@ export default function Header({
   const router = useRouter();
   const { user, cartCount, wishlistIds, openAuthModal, signOut, isAdmin } = useStore() as any;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [localSearch, setLocalSearch] = useState(search);
+  const [catalog, setCatalog] = useState<SearchSuggestion[]>(cachedCatalog ?? []);
+  const [cartBump, setCartBump] = useState(false);
+  const prevCartCount = useRef(cartCount);
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const query = onSearch ? search : localSearch;
+  const setQuery = (v: string) => {
+    setLocalSearch(v);
+    onSearch?.(v);
+  };
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    searchInputRef.current?.focus();
+
+    if (!cachedCatalog) {
+      supabase
+        .from("products")
+        .select("id, title, category, price, image_url")
+        .order("created_at", { ascending: false })
+        .then(({ data }) => {
+          if (data) {
+            cachedCatalog = data as SearchSuggestion[];
+            setCatalog(cachedCatalog);
+          }
+        });
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSearchOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [searchOpen]);
+
+  const trimmedQuery = query.trim().toLowerCase();
+  const suggestions = trimmedQuery
+    ? catalog
+        .filter(
+          (item) =>
+            item.title.toLowerCase().includes(trimmedQuery) ||
+            (item.category ?? "").toLowerCase().includes(trimmedQuery)
+        )
+        .slice(0, 6)
+    : [];
+
+  useEffect(() => {
+    if (cartCount > prevCartCount.current) {
+      setCartBump(true);
+      const t = setTimeout(() => setCartBump(false), 380);
+      prevCartCount.current = cartCount;
+      return () => clearTimeout(t);
+    }
+    prevCartCount.current = cartCount;
+  }, [cartCount]);
 
  useEffect(() => {
     if (!menuOpen) return;
@@ -74,16 +142,105 @@ export default function Header({
           </svg>
         </Link>
 
-        <div className="flex-1 min-w-0 flex items-center bg-[#f5ece8] border border-[#e6d2cb] focus-within:border-[#9f2b4e] focus-within:bg-white rounded-full px-3 h-11 gap-1.5 transition">
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => onSearch?.(e.target.value)}
-            placeholder="Search..."
-            className="w-full min-w-0 bg-transparent text-sm text-[#1e1619] placeholder:text-[#7a686e] outline-none"
-          />
-          <Search className="w-4 h-4 text-[#6e5860] shrink-0" strokeWidth={1.7} />
-        </div>
+        <div className="flex-1" />
+
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          aria-label="Search products"
+          aria-expanded={searchOpen}
+          className="relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:bg-[#f5ece8] hover:text-[#9f2b4e] active:scale-95 transition shrink-0"
+        >
+          <Search className="w-5 h-5" strokeWidth={1.7} />
+        </button>
+
+        {searchOpen && (
+          <>
+            <button
+              type="button"
+              aria-label="Close search"
+              onClick={() => setSearchOpen(false)}
+              className="fixed inset-0 z-40 bg-[#1e1619]/30 backdrop-blur-[2px]"
+            />
+            <div className="fixed inset-x-0 top-0 z-50 bg-[#fffaf8]/98 backdrop-blur-xl border-b border-[#ead8d2] shadow-[0_14px_34px_-16px_rgba(43,20,29,0.35)]">
+              <div className="max-w-5xl mx-auto px-3 py-2.5 flex items-center gap-2">
+                <div className="flex-1 flex items-center bg-white border border-[#9f2b4e]/60 ring-4 ring-[#9f2b4e]/10 rounded-full px-3.5 h-11 gap-2 transition">
+                  <Search className="w-4 h-4 text-[#9f2b4e] shrink-0" strokeWidth={1.8} />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Search crochet pieces, bouquets, charms..."
+                    className="w-full min-w-0 bg-transparent text-sm text-[#1e1619] placeholder:text-[#8d767e] outline-none"
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery("")}
+                      aria-label="Clear search"
+                      className="w-6 h-6 rounded-full bg-[#f5ece8] text-[#5c4950] flex items-center justify-center hover:bg-[#ead8d2] transition shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" strokeWidth={2} />
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(false)}
+                  aria-label="Close search bar"
+                  className="shrink-0 w-11 h-11 rounded-full bg-[#f5ece8] hover:bg-[#ead8d2] border border-[#e3cdc6] text-[#1e1619] flex items-center justify-center active:scale-95 transition"
+                >
+                  <X className="w-4 h-4" strokeWidth={1.8} />
+                </button>
+              </div>
+
+              {trimmedQuery && (
+                <div className="max-w-5xl mx-auto px-3 pb-3">
+                  <div className="rounded-3xl bg-white border border-[#e6d2cb] shadow-lg overflow-hidden divide-y divide-[#f3e7e3]">
+                    {suggestions.length > 0 ? (
+                      suggestions.map((item) => (
+                        <Link
+                          key={item.id}
+                          href={`/product/${item.id}`}
+                          onClick={() => setSearchOpen(false)}
+                          className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-[#fdf5f7] transition"
+                        >
+                          {item.image_url ? (
+                            <img
+                              src={item.image_url}
+                              alt={item.title}
+                              className="w-10 h-10 rounded-xl object-cover bg-[#f7efe9] shrink-0"
+                            />
+                          ) : (
+                            <div className="w-10 h-10 rounded-xl bg-[#f7efe9] shrink-0" />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-serif font-semibold text-[#1e1619] truncate">
+                              {item.title}
+                            </p>
+                            {item.category && (
+                              <p className="text-[10px] uppercase tracking-[0.12em] text-[#8d767e] truncate">
+                                {item.category}
+                              </p>
+                            )}
+                          </div>
+                          <span className="text-xs font-bold text-[#4b1d2e] shrink-0">
+                            ₹{Number(item.price || 0).toLocaleString("en-IN")}
+                          </span>
+                        </Link>
+                      ))
+                    ) : (
+                      <p className="px-4 py-3.5 text-xs text-[#7a686e] text-center">
+                        No matching pieces for &ldquo;{query.trim()}&rdquo;
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
+        )}
 
         <Link
           href="/saved"
@@ -100,12 +257,18 @@ export default function Header({
 
         <Link
           href="/cart"
-          className="relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:bg-[#f5ece8] hover:text-[#9f2b4e] transition shrink-0"
+          className={`relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:bg-[#f5ece8] hover:text-[#9f2b4e] transition-transform duration-300 ease-out shrink-0 ${
+            cartBump ? "scale-125 bg-[#fdf3f6] text-[#9f2b4e]" : "scale-100"
+          }`}
           aria-label="Cart"
         >
           <ShoppingCart className="w-5 h-5" strokeWidth={1.65} />
           {cartCount > 0 && (
-            <span className="absolute top-1 right-1 min-w-[17px] h-[17px] rounded-full bg-[#b85a3a] text-white text-[10px] font-bold flex items-center justify-center px-1">
+            <span
+              className={`absolute top-1 right-1 min-w-[17px] h-[17px] rounded-full bg-[#b85a3a] text-white text-[10px] font-bold flex items-center justify-center px-1 transition-transform duration-300 ${
+                cartBump ? "scale-125" : "scale-100"
+              }`}
+            >
               {cartCount}
             </span>
           )}

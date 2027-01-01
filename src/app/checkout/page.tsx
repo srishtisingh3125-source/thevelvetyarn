@@ -1,5 +1,5 @@
 ﻿"use client";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
@@ -7,26 +7,104 @@ import { useStore } from "@/context/StoreContext";
 import { supabase } from "@/lib/supabase";
 import { formatOrderId, getShippingWindow } from "@/lib/shipping";
 
+const PILL_INPUT =
+  "w-full rounded-full border border-[#e7d8d3] bg-white/85 px-4 py-2.5 text-sm text-[#1e1619] placeholder:text-[#a18d93] shadow-[0_1px_2px_rgba(30,22,25,0.03)] outline-none transition-all duration-200 focus:border-[#7a2e45] focus:bg-white focus:ring-4 focus:ring-[#9f2b4e]/10";
+
+const FIELD_LABEL =
+  "block text-[11px] font-medium uppercase tracking-[0.12em] text-[#5c4950] mb-1.5 pl-3";
+
 function CheckoutForm() {
   const { user, cart, clearCart, openAuthModal } = useStore();
   const searchParams = useSearchParams();
   const buyNowParam = searchParams.get("buyNow");
-  const activeItems =
-    buyNowParam && cart.length > 0 ? [cart[cart.length - 1]] : cart;
+  const [buyNowItems, setBuyNowItems] = useState<typeof cart>([]);
+
+  useEffect(() => {
+    if (!buyNowParam) return;
+    try {
+      const saved = sessionStorage.getItem("tvy_buy_now");
+      if (saved) setBuyNowItems(JSON.parse(saved));
+    } catch {}
+  }, [buyNowParam]);
+
+  const activeItems = buyNowParam ? buyNowItems : cart;
   const checkoutTotal = activeItems.reduce(
     (sum, item) => sum + Number(item.product.price || 0) * Number(item.qty || 1),
     0
   );
   const router = useRouter();
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phoneDigits, setPhoneDigits] = useState<string[]>(Array(10).fill(""));
+  const phoneRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const [flatNo, setFlatNo] = useState("");
+  const [street, setStreet] = useState("");
+  const [area, setArea] = useState("");
+  const [city, setCity] = useState("");
+  const [stateName, setStateName] = useState("");
   const [pincode, setPincode] = useState("");
-  const [address, setAddress] = useState("");
   const [landmark, setLandmark] = useState("");
   const [mode, setMode] = useState<"PAYU" | "COD">("PAYU");
   const [busy, setBusy] = useState(false);
 
   const previewWindow = getShippingWindow(new Date());
+  const phone = phoneDigits.join("");
+
+  const handlePhoneChange = (index: number, raw: string) => {
+    const digits = raw.replace(/\D/g, "");
+    if (!digits) {
+      setPhoneDigits((prev) => {
+        const next = [...prev];
+        next[index] = "";
+        return next;
+      });
+      return;
+    }
+    setPhoneDigits((prev) => {
+      const next = [...prev];
+      for (let i = 0; i < digits.length && index + i < 10; i++) {
+        next[index + i] = digits[i];
+      }
+      return next;
+    });
+    phoneRefs.current[Math.min(index + digits.length, 9)]?.focus();
+  };
+
+  const handlePhoneKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace") {
+      if (phoneDigits[index]) {
+        e.preventDefault();
+        setPhoneDigits((prev) => {
+          const next = [...prev];
+          next[index] = "";
+          return next;
+        });
+      } else if (index > 0) {
+        e.preventDefault();
+        setPhoneDigits((prev) => {
+          const next = [...prev];
+          next[index - 1] = "";
+          return next;
+        });
+        phoneRefs.current[index - 1]?.focus();
+      }
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      e.preventDefault();
+      phoneRefs.current[index - 1]?.focus();
+    } else if (e.key === "ArrowRight" && index < 9) {
+      e.preventDefault();
+      phoneRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handlePhonePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(-10);
+    if (!pasted) return;
+    const next = Array(10).fill("");
+    for (let i = 0; i < pasted.length; i++) next[i] = pasted[i];
+    setPhoneDigits(next);
+    phoneRefs.current[Math.min(pasted.length, 9)]?.focus();
+  };
 
   const placeOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,9 +113,23 @@ function CheckoutForm() {
     if (!Number.isFinite(checkoutTotal) || checkoutTotal <= 0) {
       return alert("Invalid order total");
     }
-    const cleanPhone = phone.replace(/\D/g, "");
-    if (cleanPhone.length < 10) return alert("Please enter a valid 10-digit mobile number");
+    if (phone.length !== 10) {
+      const firstEmpty = phoneDigits.findIndex((d) => !d);
+      phoneRefs.current[firstEmpty === -1 ? 0 : firstEmpty]?.focus();
+      return alert("Please enter a valid 10-digit mobile number");
+    }
+    if (!flatNo.trim() || !street.trim() || !area.trim() || !city.trim() || !stateName.trim()) {
+      return alert("Please complete all required address fields");
+    }
     if (!/^\d{6}$/.test(pincode.trim())) return alert("Please enter a valid 6-digit PIN code");
+
+    const address = [
+      flatNo.trim(),
+      street.trim(),
+      area.trim(),
+      city.trim(),
+      stateName.trim(),
+    ].join(", ");
     setBusy(true);
 
     try {
@@ -128,7 +220,13 @@ function CheckoutForm() {
           }),
         }).catch((err) => console.error("COD confirmation email trigger failed:", err));
 
-        clearCart();
+        if (buyNowParam) {
+          try {
+            sessionStorage.removeItem("tvy_buy_now");
+          } catch {}
+        } else {
+          clearCart();
+        }
         const srParam = srOrderId ? `&srOrderId=${encodeURIComponent(srOrderId)}` : "";
         router.push(
           `/orders?success=cod&orderId=${encodeURIComponent(String(orderId))}&txnid=${encodeURIComponent(txnid)}${srParam}`
@@ -183,45 +281,137 @@ function CheckoutForm() {
           </span>
         </div>
 
-        <div className="silk-card rounded-3xl p-4 sm:p-5 space-y-3.5">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-zinc-900">Delivery Details</p>
-            <span className="text-[11px] text-zinc-400">* Required fields</span>
+        <div className="silk-card rounded-[28px] p-4 sm:p-6 space-y-4">
+          <div className="flex items-baseline justify-between border-b border-[#f0e3de] pb-2.5">
+            <p className="font-serif text-base font-semibold tracking-wide text-[#1e1619]">
+              Delivery Details
+            </p>
+            <span className="text-[10px] uppercase tracking-[0.14em] text-[#8d767e]">
+              * Mandatory
+            </span>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1">
-              Full Name <span className="text-rose-600">*</span>
+            <label className={FIELD_LABEL}>
+              Full Name <span className="text-[#9f2b4e]">*</span>
             </label>
             <input
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Srishti Singh"
-              className="w-full border border-zinc-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 rounded-xl px-3.5 py-2.5 text-sm outline-none transition"
+              className={PILL_INPUT}
             />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1.5 px-3">
+              <label className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#5c4950]">
+                Mobile Number <span className="text-[#9f2b4e]">*</span>
+              </label>
+              <span className="text-[10px] font-medium tracking-wider text-[#8d767e]">
+                +91 · {phone.length}/10
+              </span>
+            </div>
+            <div className="grid grid-cols-10 gap-1 sm:gap-1.5">
+              {phoneDigits.map((digit, idx) => (
+                <input
+                  key={idx}
+                  ref={(el) => {
+                    phoneRefs.current[idx] = el;
+                  }}
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete={idx === 0 ? "tel-national" : "off"}
+                  maxLength={1}
+                  value={digit}
+                  onChange={(e) => handlePhoneChange(idx, e.target.value)}
+                  onKeyDown={(e) => handlePhoneKeyDown(idx, e)}
+                  onPaste={handlePhonePaste}
+                  aria-label={`Mobile digit ${idx + 1}`}
+                  className={`aspect-square w-full rounded-full border text-center font-serif text-sm sm:text-base font-semibold outline-none transition-all duration-200 ${
+                    digit
+                      ? "border-[#7a2e45] bg-[#fdf5f7] text-[#1e1619] shadow-[0_2px_6px_rgba(122,46,69,0.12)]"
+                      : "border-[#e7d8d3] bg-white/85 text-[#1e1619] focus:border-[#7a2e45] focus:bg-white focus:scale-105 focus:ring-4 focus:ring-[#9f2b4e]/10"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-zinc-700 mb-1">
-                Phone Number <span className="text-rose-600">*</span>
+              <label className={FIELD_LABEL}>
+                Flat / House / Plot No. <span className="text-[#9f2b4e]">*</span>
               </label>
               <input
                 required
-                type="tel"
-                inputMode="numeric"
-                maxLength={15}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="10-digit mobile number"
-                className="w-full border border-zinc-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 rounded-xl px-3.5 py-2.5 text-sm outline-none transition"
+                value={flatNo}
+                onChange={(e) => setFlatNo(e.target.value)}
+                placeholder="e.g. Flat 202, Plot 14"
+                className={PILL_INPUT}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-700 mb-1">
-                Pincode <span className="text-rose-600">*</span>
+              <label className={FIELD_LABEL}>
+                Building / Street <span className="text-[#9f2b4e]">*</span>
+              </label>
+              <input
+                required
+                value={street}
+                onChange={(e) => setStreet(e.target.value)}
+                placeholder="e.g. Rose Residency, Sector 18"
+                className={PILL_INPUT}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className={FIELD_LABEL}>
+                Area / Locality <span className="text-[#9f2b4e]">*</span>
+              </label>
+              <input
+                required
+                value={area}
+                onChange={(e) => setArea(e.target.value)}
+                placeholder="e.g. Indirapuram"
+                className={PILL_INPUT}
+              />
+            </div>
+
+            <div>
+              <label className={FIELD_LABEL}>
+                City <span className="text-[#9f2b4e]">*</span>
+              </label>
+              <input
+                required
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="e.g. Noida"
+                className={PILL_INPUT}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={FIELD_LABEL}>
+                State <span className="text-[#9f2b4e]">*</span>
+              </label>
+              <input
+                required
+                value={stateName}
+                onChange={(e) => setStateName(e.target.value)}
+                placeholder="e.g. Uttar Pradesh"
+                className={PILL_INPUT}
+              />
+            </div>
+
+            <div>
+              <label className={FIELD_LABEL}>
+                Pincode <span className="text-[#9f2b4e]">*</span>
               </label>
               <input
                 required
@@ -232,34 +422,20 @@ function CheckoutForm() {
                 value={pincode}
                 onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))}
                 placeholder="6-digit PIN"
-                className="w-full border border-zinc-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 rounded-xl px-3.5 py-2.5 text-sm outline-none transition"
+                className={PILL_INPUT}
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-700 mb-1">
-              House / Flat, Street &amp; Locality <span className="text-rose-600">*</span>
-            </label>
-            <textarea
-              required
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="House/Flat no., building, street, city, state"
-              rows={3}
-              className="w-full border border-zinc-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 rounded-xl px-3.5 py-2.5 text-sm outline-none transition"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-zinc-600 mb-1">
-              Landmark / Delivery Note <span className="text-zinc-400">(optional)</span>
+            <label className={FIELD_LABEL}>
+              Landmark / Note <span className="lowercase text-[#9d888f]">(optional)</span>
             </label>
             <input
               value={landmark}
               onChange={(e) => setLandmark(e.target.value)}
               placeholder="Near park, gate code, gift note..."
-              className="w-full border border-zinc-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 rounded-xl px-3.5 py-2.5 text-sm outline-none transition"
+              className={PILL_INPUT}
             />
           </div>
         </div>

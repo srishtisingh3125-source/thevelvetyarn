@@ -1,7 +1,7 @@
 ﻿"use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Heart, Package, ShieldCheck } from "lucide-react";
+import { Home, Package, ShieldCheck } from "lucide-react";
 import { useStore } from "@/context/StoreContext";
 
 export default function BottomNav() {
@@ -10,7 +10,6 @@ export default function BottomNav() {
 
   const items = [
     { href: "/", label: "Home", icon: Home },
-    { href: "/saved", label: "Saved", icon: Heart },
     { href: "/orders", label: "Orders", icon: Package },
     ...(isAdmin ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }] : []),
   ];

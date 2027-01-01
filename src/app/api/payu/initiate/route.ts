@@ -8,8 +8,11 @@ export async function POST(req: Request) {
   if (!key || !salt) {
     return NextResponse.json({ error: "Missing PayU credentials" }, { status: 500 });
   }
+  const rawSiteUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.thevelvetyarn.com"
+  ).trim();
   const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://thevelvetyarn.com"
+    /^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : `https://${rawSiteUrl}`
   ).replace(/\/+$/, "");
 
   const numericAmount = Number(amount);

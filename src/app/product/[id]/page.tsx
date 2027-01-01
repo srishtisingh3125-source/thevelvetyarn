@@ -51,7 +51,7 @@ export default function ProductDetailPage() {
   const params = useParams<{ id?: string }>();
   const productId = params?.id ? decodeURIComponent(String(params.id)) : "";
   const router = useRouter();
-  const { addToCart, toggleWishlist, wishlistIds } = useStore() as any;
+  const { user, openAuthModal, addToCart, toggleWishlist, wishlistIds } = useStore() as any;
 
   const [product, setProduct] = useState<Product | null>(null);
   const [suggestions, setSuggestions] = useState<Product[]>([]);
@@ -314,7 +314,15 @@ export default function ProductDetailPage() {
                 type="button"
                 disabled={isSoldOut}
                 onClick={() => {
-                  if (addToCart(product)) router.push("/checkout?buyNow=1");
+                  if (!user) {
+                    openAuthModal("Sign in with Gmail to buy this piece");
+                    return;
+                  }
+                  if (isSoldOut) return;
+                  try {
+                    sessionStorage.setItem("tvy_buy_now", JSON.stringify([{ product, qty: 1 }]));
+                  } catch {}
+                  router.push("/checkout?buyNow=1");
                 }}
                 className="w-full py-4 rounded-2xl velvet-btn-primary text-sm font-semibold tracking-wide disabled:opacity-40 transition"
               >

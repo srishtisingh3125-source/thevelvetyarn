@@ -6,7 +6,7 @@ import { Product } from "@/lib/supabase";
 import { useStore } from "@/context/StoreContext";
 
 export default function ProductCard({ product }: { product: Product }) {
-  const { addToCart, toggleWishlist, wishlistIds } = useStore() as any;
+  const { user, openAuthModal, addToCart, toggleWishlist, wishlistIds } = useStore() as any;
   const router = useRouter();
   const saved = wishlistIds.includes(product.id);
   const discount =
@@ -96,7 +96,15 @@ export default function ProductCard({ product }: { product: Product }) {
             type="button"
             disabled={product.is_sold_out}
             onClick={() => {
-              if (addToCart(product)) router.push("/checkout?buyNow=1");
+              if (!user) {
+                openAuthModal("Sign in with Gmail to buy this piece");
+                return;
+              }
+              if (product.is_sold_out) return;
+              try {
+                sessionStorage.setItem("tvy_buy_now", JSON.stringify([{ product, qty: 1 }]));
+              } catch {}
+              router.push("/checkout?buyNow=1");
             }}
             className="min-h-[40px] py-2 px-2 rounded-xl velvet-btn-primary text-[11px] font-semibold whitespace-nowrap flex items-center justify-center active:scale-[0.98] disabled:opacity-50 transition"
           >
