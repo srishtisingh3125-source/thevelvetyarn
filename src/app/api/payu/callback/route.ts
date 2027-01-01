@@ -23,16 +23,24 @@ function parseItems(raw: unknown): InvoiceItem[] {
 }
 
 export async function POST(req: Request) {
-  const formData = await req.formData();
-  const status = String(formData.get("status") || "failed");
-  const txnid = String(formData.get("txnid") || "");
-  const udf1 = String(formData.get("udf1") || "");
-  const postedEmail = String(formData.get("email") || "");
-  const postedName = String(formData.get("firstname") || "");
+  let formData: FormData;
+  try {
+    formData = await req.formData();
+  } catch {
+    return NextResponse.json({ error: "Invalid callback payload" }, { status: 400 });
+  }
+
+  const rawStatus = String(formData.get("status") || "failed").trim();
+  const status = rawStatus.toLowerCase();
+  const txnid = String(formData.get("txnid") || "").trim();
+  const udf1 = String(formData.get("udf1") || "").trim();
+  const postedEmail = String(formData.get("email") || "").trim();
+  const postedName = String(formData.get("firstname") || "").trim();
   const postedAmount = Number(formData.get("amount") || 0);
 
- const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://thevelvetyarn.com").replace(/\/+$/, "");
   let srOrderId = "";
+  let resolvedOrderId = udf1;
 
   if (status === "success") {
     try {
@@ -58,7 +66,8 @@ export async function POST(req: Request) {
           if (!byId.error && byId.data) order = byId.data;
         }
 
-        if (order) {
+       if (order) {
+          resolvedOrderId = String(order.id ?? udf1);
           await supabaseAdmin
             .from("orders")
             .update({
@@ -132,7 +141,7 @@ export async function POST(req: Request) {
   }
 
   const srParam = srOrderId ? `&srOrderId=${encodeURIComponent(srOrderId)}` : "";
-  const idParam = udf1 ? `&orderId=${encodeURIComponent(udf1)}` : "";
+  const idParam = resolvedOrderId ? `&orderId=${encodeURIComponent(resolvedOrderId)}` : "";
 
   return NextResponse.redirect(
     `${siteUrl}/orders?payment=${encodeURIComponent(status)}&txnid=${encodeURIComponent(txnid)}${idParam}${srParam}`,

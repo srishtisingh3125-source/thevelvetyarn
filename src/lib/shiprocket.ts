@@ -68,19 +68,25 @@ export async function createAndSaveShiprocketOrder(input: ShiprocketOrderInput) 
           },
         ];
 
+  const cleanPhone = String(input.phone || "").replace(/\D/g, "").slice(-10);
+  const safeOrderId = String(input.txnid || input.orderId || "").trim();
+  if (!safeOrderId) {
+    throw new Error("Missing order_id / txnid for Shiprocket order");
+  }
+
   const payload = {
-    order_id: String(input.txnid),
+    order_id: safeOrderId,
     order_date: orderDate,
     pickup_location: process.env.SHIPROCKET_PICKUP_LOCATION || "Home",
     billing_customer_name: firstName,
     billing_last_name: lastName,
-    billing_address: String(input.address || ""),
+    billing_address: String(input.address || "Address not provided"),
     billing_city: String(input.city || "Noida"),
     billing_pincode: String(input.pincode || "201301"),
     billing_state: String(input.state || "Uttar Pradesh"),
     billing_country: "India",
     billing_email: String(input.email || "support@thevelvetyarn.com"),
-    billing_phone: String(input.phone || "").replace(/\D/g, "").slice(-10),
+    billing_phone: cleanPhone || "9999999999",
     shipping_is_billing: true,
     order_items: orderItems,
     payment_method: input.paymentMethod === "COD" ? "COD" : "Prepaid",
@@ -109,6 +115,7 @@ export async function createAndSaveShiprocketOrder(input: ShiprocketOrderInput) 
   const shiprocketOrderId = srData.order_id ? String(srData.order_id) : null;
   const shiprocketShipmentId = srData.shipment_id ? String(srData.shipment_id) : null;
 
+  let dbPersisted = false;
   if (shiprocketOrderId) {
     const supabaseAdmin = getSupabaseAdmin();
     if (supabaseAdmin) {
@@ -121,6 +128,8 @@ export async function createAndSaveShiprocketOrder(input: ShiprocketOrderInput) 
         .eq("id", input.orderId);
       if (error) {
         console.error("Failed to persist Shiprocket IDs on order:", error.message);
+      } else {
+        dbPersisted = true;
       }
     }
   }
@@ -128,5 +137,6 @@ export async function createAndSaveShiprocketOrder(input: ShiprocketOrderInput) 
     shiprocket_order_id: shiprocketOrderId,
     shiprocket_shipment_id: shiprocketShipmentId,
     status: srData.status ?? null,
+    db_persisted: dbPersisted,
   };
 }

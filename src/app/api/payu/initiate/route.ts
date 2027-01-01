@@ -3,10 +3,13 @@ import crypto from "crypto";
 
 export async function POST(req: Request) {
   const { txnid, amount, productinfo, firstname, email, phone, udf1 = "" } = await req.json();
-  const key = process.env.PAYU_MERCHANT_KEY!;
-  const salt = process.env.PAYU_MERCHANT_SALT!;
+  const key = process.env.PAYU_MERCHANT_KEY;
+  const salt = process.env.PAYU_MERCHANT_SALT;
+  if (!key || !salt) {
+    return NextResponse.json({ error: "Missing PayU credentials" }, { status: 500 });
+  }
   const siteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://www.thevelvetyarn.com"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://thevelvetyarn.com"
   ).replace(/\/+$/, "");
 
   const numericAmount = Number(amount);
@@ -16,7 +19,7 @@ export async function POST(req: Request) {
   const amountStr = numericAmount.toFixed(2);
   const safeUdf1 = String(udf1 ?? "");
   // PayU India standard SHA-512 formula: key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5||||||salt
-  const hashString = `${key}|${txnid}|${amountStr}|${productinfo}|${firstname}|${email}|${safeUdf1}||||||||||${salt}`;
+  const hashString = `${key}|${txnid}|${amountStr}|${productinfo}|${firstname}|${email}|${safeUdf1}|||||||||||${salt}`;
   const hash = crypto.createHash("sha512").update(hashString).digest("hex");
 
   const actionUrl =
