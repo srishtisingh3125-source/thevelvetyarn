@@ -69,14 +69,17 @@ export async function POST(req: Request) {
 
        if (order) {
           resolvedOrderId = String(order.id ?? udf1);
-          await supabaseAdmin
+          const { error: statusUpdateError } = await supabaseAdmin
             .from("orders")
             .update({
-              status: "confirmed",
               payment_status: "paid",
               ...(txnid ? { payu_txnid: txnid } : {}),
             })
             .eq("id", order.id);
+
+          if (statusUpdateError) {
+            console.error("PayU callback orders update failed:", statusUpdateError);
+          }
 
           srOrderId = order.shiprocket_order_id ? String(order.shiprocket_order_id) : "";
           const rawAddr = String(order.shipping_address ?? order.address ?? "").trim();
