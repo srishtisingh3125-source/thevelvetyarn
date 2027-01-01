@@ -150,7 +150,7 @@ function OrdersContent() {
         <div className="silk-card rounded-3xl p-6 text-center text-xs text-[#5c4f54]">
           Fetching your Shiprocket parcel details…
         </div>
-      ) : order ? (
+      ) : order || ((payment === "success" || payment === "paid" || success === "cod") && (orderId || txnid || srOrderIdParam)) ? (
         <section className="atelier-rise silk-card rounded-3xl p-4 sm:p-5 text-sm space-y-3.5">
           <div className="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-[#f0e3de]">
             <div>
@@ -162,16 +162,18 @@ function OrdersContent() {
                 <span>{absoluteParcelOrderId || "Pending pickup sync"}</span>
               </p>
               <p className="text-[11px] text-[#7a686e] mt-0.5">
-                Store Ref: #{order.id}
-                {order.txnid ? ` · Txn: ${order.txnid}` : ""}
+                Store Ref: #{order?.id ?? orderId ?? "Pending"}
+                {(order?.txnid || txnid) ? ` · Txn: ${order?.txnid || txnid}` : ""}
               </p>
             </div>
             <div className="text-right">
               <span className="inline-block text-[11px] font-semibold px-2.5 py-1 rounded-full border bg-emerald-50 text-emerald-800 border-emerald-200">
-                {order.payment_method === "COD" ? "COD Confirmed" : order.payment_status || "Paid"}
+                {order?.payment_method === "COD" || success === "cod"
+                  ? "COD Confirmed"
+                  : order?.payment_status || "Paid"}
               </span>
               <p className="text-base font-bold text-[#1e1619] mt-1">
-                ₹{Number(order.total_amount || 0).toLocaleString("en-IN")}
+                ₹{Number(order?.total_amount || 0).toLocaleString("en-IN")}
               </p>
             </div>
           </div>
@@ -187,21 +189,22 @@ function OrdersContent() {
             <div>
               <p className="text-[#7a686e]">Payment &amp; Shipment</p>
               <p className="font-semibold text-[#1e1619]">
-                {order.payment_method || "PayU"} · {order.payment_status || "Confirmed"}
+                {order?.payment_method || (success === "cod" ? "COD" : "PayU")} ·{" "}
+                {order?.payment_status || "Confirmed"}
               </p>
               <p className="text-[11px] text-[#5c4f54]">
-                {order.awb_code
+                {order?.awb_code
                   ? `AWB: ${order.awb_code}`
-                  : order.shiprocket_shipment_id
+                  : order?.shiprocket_shipment_id
                     ? `Shipment ID: ${order.shiprocket_shipment_id}`
                     : "AWB assigned at pickup"}
               </p>
             </div>
           </div>
 
-          {order.items.length > 0 && (
+          {(order?.items?.length ?? 0) > 0 && (
             <div className="divide-y divide-[#f0e3de] text-xs">
-              {order.items.map((item, idx) => {
+              {order!.items.map((item, idx) => {
                 const qty = Number(item.qty ?? item.quantity ?? 1) || 1;
                 const price = Number(item.price ?? 0) || 0;
                 return (
@@ -221,7 +224,7 @@ function OrdersContent() {
             </div>
           )}
 
-          {order.masked_address && (
+          {order?.masked_address && (
             <p className="text-[11px] text-[#5c4f54]">
               Delivery Address:{" "}
               <span className="font-medium text-[#1e1619]">{order.masked_address}</span>

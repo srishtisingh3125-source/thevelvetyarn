@@ -48,7 +48,12 @@ export async function sendOrderConfirmationEmail(payload: OrderConfirmationEmail
   const transporter = createTransport();
   const displayId = formatOrderId(payload.orderId);
   const shipping = getShippingWindow(payload.createdAt || new Date().toISOString());
-  const from = process.env.MAIL_FROM || "The Velvet Yarn <support@thevelvetyarn.com>";
+  const rawFrom = (process.env.MAIL_FROM || "The Velvet Yarn <support@thevelvetyarn.com>").trim();
+  const from = rawFrom.replace(/^["']+|["']+$/g, "").trim() || "The Velvet Yarn <support@thevelvetyarn.com>";
+  const to = String(payload.to || "").trim();
+  if (!to) {
+    throw new Error("Missing recipient email address for order confirmation.");
+  }
 
   const rowsHtml =
     payload.items.length > 0
@@ -115,7 +120,7 @@ export async function sendOrderConfirmationEmail(payload: OrderConfirmationEmail
 
   return transporter.sendMail({
     from,
-    to: payload.to,
+    to,
     replyTo: "support@thevelvetyarn.com",
     subject: `Order Confirmed (${displayId}) - Invoice & Delivery Estimate`,
     html,

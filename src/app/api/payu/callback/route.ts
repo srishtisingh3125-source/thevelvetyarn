@@ -38,7 +38,8 @@ export async function POST(req: Request) {
   const postedName = String(formData.get("firstname") || "").trim();
   const postedAmount = Number(formData.get("amount") || 0);
 
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://thevelvetyarn.com").replace(/\/+$/, "");
+  const rawSiteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.thevelvetyarn.com").trim();
+  const siteUrl = (/^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : `https://${rawSiteUrl}`).replace(/\/+$/, "");
   let srOrderId = "";
   let resolvedOrderId = udf1;
 
