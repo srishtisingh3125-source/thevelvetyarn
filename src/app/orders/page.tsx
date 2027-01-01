@@ -33,7 +33,7 @@ function OrdersContent() {
   }, [user]);
 
   return (
-    <div className="max-w-2xl mx-auto px-3 sm:px-4 py-5 space-y-4">
+    <div className="max-w-2xl mx-auto px-3.5 sm:px-4 py-5 atelier-scroll-pad space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-serif font-bold text-zinc-900">My Orders</h1>
@@ -90,35 +90,71 @@ function OrdersContent() {
           const shipping = getShippingWindow(o.created_at);
           const orderCode = formatOrderId(o.id);
           const items = Array.isArray(o.items) ? o.items : [];
-          const rawStatus = String(o.status || o.payment_status || "Confirmed").toLowerCase();
-          const statusLabel = rawStatus.includes("deliver")
-            ? "Delivered (Shiprocket)"
+          const paymentMethod = String(o.payment_method || "PayU").toUpperCase();
+          const paymentState = String(o.payment_status || "").toLowerCase();
+          const rawStatus = String(o.status || "").toLowerCase();
+          const isCod = paymentMethod.includes("COD");
+          const isPaymentPending =
+            !isCod &&
+            (paymentState.includes("pend") ||
+              paymentState.includes("init") ||
+              rawStatus.includes("pend"));
+
+          const statusMeta = rawStatus.includes("deliver")
+            ? {
+                label: "Delivered · Shiprocket",
+                cls: "bg-emerald-50 text-emerald-800 border-emerald-200",
+              }
             : rawStatus.includes("ship") || rawStatus.includes("transit")
-              ? "In Transit (Shiprocket)"
-              : rawStatus.includes("fail")
-                ? "Payment Failed"
-                : "Order Confirmed · Ready for Dispatch";
+              ? {
+                  label: "In Transit · Shiprocket",
+                  cls: "bg-sky-50 text-sky-900 border-sky-200",
+                }
+              : rawStatus.includes("fail") || paymentState.includes("fail")
+                ? {
+                    label: "Payment Failed",
+                    cls: "bg-rose-50 text-[#9f2b4e] border-rose-200",
+                  }
+                : isPaymentPending
+                  ? {
+                      label: "Awaiting Payment Confirmation",
+                      cls: "bg-amber-50 text-amber-900 border-amber-200",
+                    }
+                  : {
+                      label: "Confirmed · Preparing Dispatch",
+                      cls: "bg-emerald-50 text-emerald-800 border-emerald-200",
+                    };
+
+          const rawAddr = String(o.address || o.shipping_address || "").trim();
+          const maskedAddr =
+            rawAddr.length > 14
+              ? `${rawAddr.slice(0, 6)}••••${rawAddr.slice(-8)}`
+              : rawAddr;
 
           return (
             <section
               key={o.id}
-              className="bg-white rounded-2xl border border-rose-100 p-4 sm:p-5 text-sm space-y-3.5 shadow-sm"
+              className="atelier-rise silk-card rounded-3xl p-4 sm:p-5 text-sm space-y-3.5"
             >
-              <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-zinc-100">
+              <div className="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-[#f0e3de]">
                 <div>
-                  <p className="text-[10px] uppercase tracking-wider text-zinc-400">
-                    Shiprocket Order Confirmation
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-[#7a686e] font-semibold">
+                    Shiprocket Order Record
                   </p>
-                  <p className="font-bold text-zinc-900">{orderCode}</p>
+                  <p className="font-bold text-[#1e1619]">{orderCode}</p>
                   {o.txnid && (
-                    <p className="text-[11px] text-zinc-400">Ref / Txn: {o.txnid}</p>
+                    <p className="text-[11px] text-[#7a686e]">Ref / Txn: {o.txnid}</p>
                   )}
                 </div>
                 <div className="text-right">
-                  <span className="inline-block text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {statusLabel}
+                  <span
+                    className={`inline-block text-[11px] font-semibold px-2.5 py-1 rounded-full border ${statusMeta.cls}`}
+                  >
+                    {statusMeta.label}
                   </span>
-                  <p className="text-base font-bold text-zinc-900 mt-1">₹{o.total_amount}</p>
+                  <p className="text-base font-bold text-[#1e1619] mt-1">
+                    ₹{Number(o.total_amount || 0).toLocaleString("en-IN")}
+                  </p>
                 </div>
               </div>
 
@@ -156,9 +192,9 @@ function OrdersContent() {
                 </div>
               )}
 
-              {(o.address || o.shipping_address) && (
-                <p className="text-[11px] text-zinc-500">
-                  Delivery Address: {o.address || o.shipping_address}
+              {maskedAddr && (
+                <p className="text-[11px] text-[#5c4f54]">
+                  Delivery Address: <span className="font-medium text-[#1e1619]">{maskedAddr}</span>
                 </p>
               )}
 

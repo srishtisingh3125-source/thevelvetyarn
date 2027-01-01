@@ -16,21 +16,26 @@ export default function BottomNav() {
   ];
 
   return (
-    <nav className="fixed bottom-3 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
-      <div className="pointer-events-auto bg-white/95 backdrop-blur-md border border-zinc-200/80 shadow-lg rounded-full px-3 py-1.5 flex items-center gap-2">
+    <nav
+      aria-label="Primary navigation"
+      style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))" }}
+      className="fixed bottom-0 inset-x-0 z-30 flex justify-center px-4 pointer-events-none"
+    >
+      <div className="pointer-events-auto bg-[#fffaf8]/95 backdrop-blur-xl border border-[#e6d2cb] shadow-[0_14px_34px_-14px_rgba(43,20,29,0.35)] rounded-full px-2.5 py-1.5 flex items-center gap-1.5">
         {items.map(({ href, label, icon: Icon }) => {
           const active = pathname === href;
           return (
             <Link
               key={href}
               href={href}
-              className={`flex flex-col items-center justify-center px-4 py-1.5 rounded-full text-[10px] font-semibold transition ${
+              aria-current={active ? "page" : undefined}
+              className={`min-h-[44px] min-w-[68px] flex flex-col items-center justify-center px-4 py-1.5 rounded-full text-[10px] font-semibold tracking-wide transition-all duration-200 active:scale-95 ${
                 active
-                  ? "bg-zinc-900 text-white"
-                  : "text-zinc-500 hover:text-zinc-900"
+                  ? "velvet-btn-primary text-[#fdf7f8] shadow-sm"
+                  : "text-[#5c4f54] hover:text-[#1e1619] hover:bg-[#f5ece8]"
               }`}
             >
-              <Icon className="w-4 h-4 mb-0.5" />
+              <Icon className="w-4 h-4 mb-0.5" strokeWidth={active ? 2 : 1.65} />
               {label}
             </Link>
           );

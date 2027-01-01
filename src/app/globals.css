@@ -9,6 +9,7 @@
   --velvet-rose: #9f2b4e;
   --velvet-rose-soft: #fde8ef;
   --velvet-border: #ead8d2;
+  --nav-clearance: calc(6rem + env(safe-area-inset-bottom, 0px));
 }
 
 html,
@@ -16,6 +17,10 @@ body {
   background-color: var(--velvet-bg) !important;
   color: var(--velvet-ink) !important;
   overflow-x: hidden;
+}
+
+.atelier-scroll-pad {
+  padding-bottom: var(--nav-clearance);
 }
 
 /* Subtle woven silk & velvet-yarn sheen across every page */
@@ -54,6 +59,53 @@ body {
 
 .velvet-btn-primary:hover {
   filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.velvet-btn-primary:active {
+  transform: scale(0.985);
+}
+
+@keyframes atelierRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheetReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.atelier-rise {
+  animation: atelierRise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.atelier-sheet-in {
+  animation: sheetReveal 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier-rise,
+  .atelier-sheet-in {
+    animation: none !important;
+  }
+
+  .velvet-btn-primary:hover,
+  .velvet-btn-primary:active {
+    transform: none !important;
+  }
 }
 
 @layer base {

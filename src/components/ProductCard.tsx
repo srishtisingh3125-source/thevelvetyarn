@@ -14,8 +14,10 @@ export default function ProductCard({ product }: { product: Product }) {
       ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
       : 0;
 
- return (
-    <div className="silk-card rounded-3xl overflow-hidden flex flex-col group transition duration-300 hover:-translate-y-0.5">
+ const showLuxuryMarkdown = discount >= 5 && discount <= 70;
+
+  return (
+    <div className="atelier-rise silk-card rounded-3xl overflow-hidden flex flex-col group transition duration-300 hover:-translate-y-0.5">
       <div className="relative aspect-[4/5] bg-[#f7efe9] overflow-hidden">
         <Link
           href={`/product/${product.id}`}
@@ -37,23 +39,24 @@ export default function ProductCard({ product }: { product: Product }) {
             toggleWishlist(product.id);
           }}
           aria-label="Save item"
-          className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/92 backdrop-blur-xs border border-[#ead8d2] flex items-center justify-center shadow-xs"
+          aria-pressed={saved}
+          className="absolute top-2 right-2 w-11 h-11 rounded-full bg-white/92 backdrop-blur-xs border border-[#ead8d2] flex items-center justify-center shadow-xs active:scale-95 transition"
         >
           <Heart
-            strokeWidth={1.6}
-            className={`w-4 h-4 ${
-              saved ? "fill-[#9f2b4e] text-[#9f2b4e]" : "text-[#4a3940]"
+            strokeWidth={1.65}
+            className={`w-4 h-4 transition-transform duration-200 ${
+              saved ? "fill-[#9f2b4e] text-[#9f2b4e] scale-110" : "text-[#4a3940]"
             }`}
           />
         </button>
 
         {product.is_sold_out ? (
-          <span className="absolute top-2.5 left-2.5 bg-[#2b1820]/90 text-[#fff7f9] text-[10px] font-bold px-2.5 py-1 rounded-full">
-            SOLD OUT
+          <span className="absolute top-2.5 left-2.5 bg-[#2b1820]/90 text-[#fff7f9] text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-full">
+            Sold Out
           </span>
-        ) : discount > 0 ? (
-          <span className="absolute top-2.5 left-2.5 bg-[#9f2b4e] text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-xs">
-            {discount}% OFF
+        ) : showLuxuryMarkdown ? (
+          <span className="absolute top-2.5 left-2.5 bg-[#4b1d2e]/95 text-[#fdf7f8] text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-full shadow-xs">
+            Save {discount}%
           </span>
         ) : null}
       </div>
@@ -84,10 +87,10 @@ export default function ProductCard({ product }: { product: Product }) {
             type="button"
             disabled={product.is_sold_out}
             onClick={() => addToCart(product)}
-            className="flex-1 py-2 px-2 rounded-xl bg-[#f7ece8] hover:bg-[#efe0da] border border-[#e3cdc6] text-[#2b1820] text-xs font-semibold flex items-center justify-center gap-1 disabled:opacity-50 transition"
+            className="flex-1 min-h-[40px] py-2 px-2 rounded-xl bg-[#f7ece8] hover:bg-[#efe0da] border border-[#e3cdc6] text-[#2b1820] text-[11px] font-semibold flex items-center justify-center gap-1 active:scale-[0.98] disabled:opacity-50 transition"
           >
-            <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.6} />
-            Add
+            <ShoppingBag className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
+            Add to Bag
           </button>
           <button
             type="button"
@@ -95,7 +98,7 @@ export default function ProductCard({ product }: { product: Product }) {
             onClick={() => {
               if (addToCart(product)) router.push("/checkout?buyNow=1");
             }}
-            className="flex-1 py-2 px-2 rounded-xl velvet-btn-primary text-xs font-semibold disabled:opacity-50 transition"
+            className="flex-1 min-h-[40px] py-2 px-2 rounded-xl velvet-btn-primary text-[11px] font-semibold active:scale-[0.98] disabled:opacity-50 transition"
           >
             Buy Now
           </button>
