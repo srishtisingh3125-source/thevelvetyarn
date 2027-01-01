@@ -17,9 +17,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid PayU amount" }, { status: 400 });
   }
   const amountStr = numericAmount.toFixed(2);
-  const safeUdf1 = String(udf1 ?? "");
-  // PayU India standard SHA-512 formula: key|txnid|amount|productinfo|firstname|email|udf1|udf2|udf3|udf4|udf5||||||salt
-  const hashString = `${key}|${txnid}|${amountStr}|${productinfo}|${firstname}|${email}|${safeUdf1}|||||||||||${salt}`;
+  const cleanKey = key.trim();
+  const cleanSalt = salt.trim();
+  const cleanTxnid = String(txnid ?? "").trim();
+  const cleanProductinfo = String(productinfo ?? "").trim();
+  const cleanFirstname = String(firstname ?? "").trim();
+  const cleanEmail = String(email ?? "").trim();
+  const safeUdf1 = String(udf1 ?? "").trim();
+  // 10 pipes after udf1: |udf2|udf3|udf4|udf5|||||| (6 trailing pipes)
+  const hashString = `${cleanKey}|${cleanTxnid}|${amountStr}|${cleanProductinfo}|${cleanFirstname}|${cleanEmail}|${safeUdf1}||||||||||${cleanSalt}`;
   const hash = crypto.createHash("sha512").update(hashString).digest("hex");
 
   const actionUrl =
@@ -27,16 +33,21 @@ export async function POST(req: Request) {
       ? "https://secure.payu.in/_payment"
       : "https://test.payu.in/_payment";
 
+  const cleanPhone = String(phone ?? "").replace(/\D/g, "").slice(-10);
+  if (!cleanTxnid || !cleanProductinfo || !cleanFirstname || !cleanEmail) {
+    return NextResponse.json({ error: "Missing required PayU fields" }, { status: 400 });
+  }
+
   return NextResponse.json({
     actionUrl,
     params: {
-      key,
-      txnid,
+      key: cleanKey,
+      txnid: cleanTxnid,
       amount: amountStr,
-      productinfo,
-      firstname,
-      email,
-      phone,
+      productinfo: cleanProductinfo,
+      firstname: cleanFirstname,
+      email: cleanEmail,
+      phone: cleanPhone,
       udf1: safeUdf1,
       surl: `${siteUrl}/api/payu/callback`,
       furl: `${siteUrl}/api/payu/callback`,
