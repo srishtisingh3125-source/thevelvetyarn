@@ -1,17 +1,16 @@
 ﻿"use client";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import Header from "@/components/Header";
 import { useStore } from "@/context/StoreContext";
 import { supabase } from "@/lib/supabase";
 import { formatOrderId, getShippingWindow } from "@/lib/shipping";
 
-export default function CheckoutPage() {
-  const { user, cart, cartTotal, clearCart, openAuthModal } = useStore();
-  const buyNowParam =
-    typeof window !== "undefined"
-      ? new URLSearchParams(window.location.search).get("buyNow")
-      : null;
+function CheckoutForm() {
+  const { user, cart, clearCart, openAuthModal } = useStore();
+  const searchParams = useSearchParams();
+  const buyNowParam = searchParams.get("buyNow");
   const activeItems =
     buyNowParam && cart.length > 0 ? [cart[cart.length - 1]] : cart;
   const checkoutTotal = activeItems.reduce(
@@ -33,6 +32,9 @@ export default function CheckoutPage() {
     e.preventDefault();
     if (!user) return openAuthModal("Please sign in with Gmail to place your order");
     if (!activeItems.length) return alert("Your cart is empty");
+    const cleanPhone = phone.replace(/\D/g, "");
+    if (cleanPhone.length < 10) return alert("Please enter a valid 10-digit mobile number");
+    if (!/^\d{6}$/.test(pincode.trim())) return alert("Please enter a valid 6-digit PIN code");
     setBusy(true);
 
     try {
@@ -110,6 +112,10 @@ export default function CheckoutPage() {
         }),
       });
       const data = await res.json();
+      if (!res.ok || !data?.actionUrl || !data?.params) {
+        setBusy(false);
+        return alert(data?.error || "Could not initialize PayU checkout. Please try again.");
+      }
       const form = document.createElement("form");
       form.method = "POST";
       form.action = data.actionUrl;
@@ -128,18 +134,18 @@ export default function CheckoutPage() {
     }
   };
 
-  return (
-    <main className="min-h-screen bg-rose-50/30 pb-14">
+ return (
+    <main className="min-h-screen velvet-atelier-bg text-[#1e1619] atelier-scroll-pad">
       <Header showBack backHref="/cart" />
-      <form onSubmit={placeOrder} className="max-w-xl mx-auto px-3 sm:px-4 py-5 space-y-4">
+      <form onSubmit={placeOrder} className="max-w-xl mx-auto px-3.5 sm:px-4 py-5 space-y-4">
         <div className="flex items-baseline justify-between">
-          <h1 className="text-2xl font-serif font-bold text-zinc-900">Checkout</h1>
-          <span className="text-xs font-semibold text-zinc-700">
-            {activeItems.length} {activeItems.length === 1 ? "item" : "items"} · ₹{checkoutTotal}
+          <h1 className="text-2xl font-serif font-bold text-[#1e1619]">Checkout</h1>
+          <span className="text-xs font-semibold text-[#4a3940]">
+            {activeItems.length} {activeItems.length === 1 ? "item" : "items"} · ₹{checkoutTotal.toLocaleString("en-IN")}
           </span>
         </div>
 
-        <div className="bg-white rounded-3xl border border-rose-100 p-4 sm:p-5 space-y-3.5 shadow-sm">
+        <div className="silk-card rounded-3xl p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-zinc-900">Delivery Details</p>
             <span className="text-[11px] text-zinc-400">* Required fields</span>
@@ -220,18 +226,18 @@ export default function CheckoutPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl border border-rose-100 p-4 sm:p-5 space-y-2 shadow-sm">
-          <div className="flex items-center justify-between text-sm font-semibold text-zinc-900">
+        <div className="silk-card rounded-3xl p-4 sm:p-5 space-y-2">
+          <div className="flex items-center justify-between text-sm font-semibold text-[#1e1619]">
             <span>Order Summary</span>
             <span>₹{checkoutTotal.toLocaleString("en-IN")}</span>
           </div>
-          <div className="divide-y divide-zinc-100 text-xs">
+          <div className="divide-y divide-[#f0e3de] text-xs">
             {activeItems.map((i) => (
               <div key={i.product.id} className="py-1.5 flex items-center justify-between gap-2">
-                <span className="text-zinc-700 truncate">
+                <span className="text-[#4a3940] truncate">
                   {i.product.title} × {i.qty}
                 </span>
-                <span className="font-semibold text-zinc-900 shrink-0">
+                <span className="font-semibold text-[#1e1619] shrink-0">
                   ₹{(Number(i.product.price || 0) * Number(i.qty || 1)).toLocaleString("en-IN")}
                 </span>
               </div>
@@ -239,51 +245,84 @@ export default function CheckoutPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 space-y-1.5 text-xs text-zinc-600">
-          <p className="text-sm font-semibold text-zinc-900">Estimated Shipping (Shiprocket)</p>
+        <div className="silk-card rounded-3xl p-4 space-y-1.5 text-xs text-[#5c4f54]">
+          <p className="text-sm font-semibold text-[#1e1619]">Estimated Shipping (Shiprocket)</p>
           <p>
-            Expected delivery: <strong>{previewWindow.label}</strong> from order date.
+            Expected delivery: <strong className="text-[#1e1619]">{previewWindow.label}</strong> from order date.
           </p>
           <p>
-            Order reference format: <strong>{formatOrderId("PREVIEW")}</strong> · Invoice &amp;
-            confirmation sent to <strong>{user?.email || "your registered Gmail"}</strong>.
+            Order reference format: <strong className="text-[#1e1619]">{formatOrderId("PREVIEW")}</strong> · Invoice &amp;
+            confirmation sent to <strong className="text-[#1e1619]">{user?.email || "your registered Gmail"}</strong>.
           </p>
-          <p className="text-[11px] text-zinc-500">
-            Refund Policy: Eligible within <strong>7 days from the delivered date</strong>.
+          <p className="text-[11px] text-[#6e5860]">
+            Refund Policy: Eligible within{" "}
+            <Link className="font-semibold text-[#9f2b4e] underline underline-offset-2" href="/terms#refund-policy">
+              7 days from the delivered date
+            </Link>
+            .
           </p>
         </div>
 
-        <div className="bg-white rounded-2xl p-4 space-y-2">
-          <p className="text-sm font-semibold">Payment Method</p>
-          <label className="flex items-center gap-2 text-sm">
+        <div className="silk-card rounded-3xl p-4 space-y-2.5">
+          <p className="text-sm font-semibold text-[#1e1619]">Payment Method</p>
+          <label
+            className={`flex items-center gap-3 p-3 rounded-2xl border text-sm cursor-pointer transition ${
+              mode === "PAYU"
+                ? "border-[#4b1d2e] bg-[#fdf5f7] font-semibold text-[#1e1619]"
+                : "border-[#ead8d2] bg-white text-[#4a3940]"
+            }`}
+          >
             <input
               type="radio"
               checked={mode === "PAYU"}
               onChange={() => setMode("PAYU")}
-            />{" "}
-            Pay Online (UPI / Cards / NetBanking via PayU)
+              className="accent-[#4b1d2e]"
+            />
+            <span>Pay Online (UPI / Cards / NetBanking via PayU)</span>
           </label>
-          <label className="flex items-center gap-2 text-sm">
+          <label
+            className={`flex items-center gap-3 p-3 rounded-2xl border text-sm cursor-pointer transition ${
+              mode === "COD"
+                ? "border-[#4b1d2e] bg-[#fdf5f7] font-semibold text-[#1e1619]"
+                : "border-[#ead8d2] bg-white text-[#4a3940]"
+            }`}
+          >
             <input
               type="radio"
               checked={mode === "COD"}
               onChange={() => setMode("COD")}
-            />{" "}
-            Cash on Delivery (COD)
+              className="accent-[#4b1d2e]"
+            />
+            <span>Cash on Delivery (COD)</span>
           </label>
         </div>
 
         <button
           disabled={busy}
-          className="w-full py-3.5 rounded-2xl bg-zinc-900 text-white font-semibold text-sm disabled:opacity-50"
+          className="w-full py-4 rounded-2xl velvet-btn-primary font-semibold text-sm tracking-wide disabled:opacity-50 transition"
         >
           {busy
             ? "Processing..."
             : mode === "COD"
-              ? `Confirm COD Order · ₹${checkoutTotal}`
-              : `Pay ₹${checkoutTotal} via PayU`}
+              ? `Confirm COD Order · ₹${checkoutTotal.toLocaleString("en-IN")}`
+              : `Pay ₹${checkoutTotal.toLocaleString("en-IN")} via PayU`}
         </button>
       </form>
     </main>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen velvet-atelier-bg text-[#1e1619] atelier-scroll-pad">
+          <Header showBack backHref="/cart" />
+          <div className="max-w-xl mx-auto px-4 py-8 text-sm text-[#5c4f54]">Loading checkout…</div>
+        </main>
+      }
+    >
+      <CheckoutForm />
+    </Suspense>
   );
 }
