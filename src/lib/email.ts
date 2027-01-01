@@ -28,10 +28,14 @@ function createTransport() {
     throw new Error("Missing SMTP_PASS environment variable for Hostinger email.");
   }
 
-  return nodemailer.createTransport({
+ return nodemailer.createTransport({
     host,
     port,
     secure: port === 465,
+    requireTLS: port === 587,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     auth: { user, pass },
   });
 }
