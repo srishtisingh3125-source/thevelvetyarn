@@ -116,23 +116,27 @@ export async function POST(req: Request) {
           }
 
           if (recipientEmail && !order.invoice_sent_at) {
-            await sendOrderConfirmationEmail({
-              to: String(recipientEmail),
-              customerName: order.customer_name ?? (postedName || null),
-              orderId: order.id,
-              createdAt: order.created_at || new Date().toISOString(),
-              paymentMethod: "PayU Online",
-              totalAmount: Number(
-                order.total_amount ?? order.total ?? (postedAmount || 0)
-              ),
-              shippingAddress: rawAddr || null,
-              items: parseItems(order.items),
-            });
+            try {
+              await sendOrderConfirmationEmail({
+                to: String(recipientEmail),
+                customerName: order.customer_name ?? (postedName || null),
+                orderId: order.id,
+                createdAt: order.created_at || new Date().toISOString(),
+                paymentMethod: "PayU Online",
+                totalAmount: Number(
+                  order.total_amount ?? order.total ?? (postedAmount || 0)
+                ),
+                shippingAddress: rawAddr || null,
+                items: parseItems(order.items),
+              });
 
-            await supabaseAdmin
-              .from("orders")
-              .update({ invoice_sent_at: new Date().toISOString() })
-              .eq("id", order.id);
+              await supabaseAdmin
+                .from("orders")
+                .update({ invoice_sent_at: new Date().toISOString() })
+                .eq("id", order.id);
+            } catch (mailErr) {
+              console.error("Order confirmation email failed (non-blocking):", mailErr);
+            }
           }
         }
       }
