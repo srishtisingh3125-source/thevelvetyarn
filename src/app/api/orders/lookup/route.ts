@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
   } else if (orderId) {
     query = query.eq("id", orderId);
   } else {
-    query = query.eq("txnid", txnid);
+    query = query.or(`txnid.eq.${txnid},payu_txnid.eq.${txnid}`);
   }
 
   const { data, error } = await query.maybeSingle();

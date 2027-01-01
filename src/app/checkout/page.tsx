@@ -99,13 +99,18 @@ function CheckoutForm() {
           const srData = await srRes.json();
           if (srRes.ok && srData?.shiprocket_order_id) {
             srOrderId = String(srData.shiprocket_order_id);
-            await supabase
+            const { error: srUpdateErr } = await supabase
               .from("orders")
               .update({
-                shiprocket_order_id: srData.shiprocket_order_id,
-                shiprocket_shipment_id: srData.shipment_id ?? null,
+                shiprocket_order_id: srOrderId,
+                shiprocket_shipment_id: srData.shipment_id ? String(srData.shipment_id) : null,
               })
               .eq("id", orderId);
+            if (srUpdateErr) {
+              console.error("Failed to save COD Shiprocket IDs:", srUpdateErr.message);
+            }
+          } else {
+            console.error("Shiprocket COD response error:", srData);
           }
         } catch (srErr) {
           console.error("Shiprocket order creation failed:", srErr);

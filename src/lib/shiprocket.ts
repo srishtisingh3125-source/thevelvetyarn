@@ -1,4 +1,11 @@
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@supabase/supabase-js";
+
+function getSupabaseAdmin() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) return null;
+  return createClient(url, serviceKey, { auth: { persistSession: false } });
+}
 
 export type ShiprocketOrderInput = {
   orderId: string | number;
@@ -103,15 +110,20 @@ export async function createAndSaveShiprocketOrder(input: ShiprocketOrderInput) 
   const shiprocketShipmentId = srData.shipment_id ? String(srData.shipment_id) : null;
 
   if (shiprocketOrderId) {
-    await supabase
-      .from("orders")
-      .update({
-        shiprocket_order_id: shiprocketOrderId,
-        shiprocket_shipment_id: shiprocketShipmentId,
-      })
-      .eq("id", input.orderId);
+    const supabaseAdmin = getSupabaseAdmin();
+    if (supabaseAdmin) {
+      const { error } = await supabaseAdmin
+        .from("orders")
+        .update({
+          shiprocket_order_id: shiprocketOrderId,
+          shiprocket_shipment_id: shiprocketShipmentId,
+        })
+        .eq("id", input.orderId);
+      if (error) {
+        console.error("Failed to persist Shiprocket IDs on order:", error.message);
+      }
+    }
   }
-
   return {
     shiprocket_order_id: shiprocketOrderId,
     shiprocket_shipment_id: shiprocketShipmentId,
