@@ -132,9 +132,10 @@ export async function POST(req: Request) {
   }
 
   const srParam = srOrderId ? `&srOrderId=${encodeURIComponent(srOrderId)}` : "";
+  const idParam = udf1 ? `&orderId=${encodeURIComponent(udf1)}` : "";
 
   return NextResponse.redirect(
-    `${siteUrl}/orders?payment=${encodeURIComponent(status)}&txnid=${encodeURIComponent(txnid)}${srParam}`,
+    `${siteUrl}/orders?payment=${encodeURIComponent(status)}&txnid=${encodeURIComponent(txnid)}${idParam}${srParam}`,
     { status: 303 }
   );
 }
