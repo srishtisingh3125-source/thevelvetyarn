@@ -122,7 +122,7 @@ export default function Header({
           : "bg-[#fffaf8]/92 backdrop-blur-xl border-b border-[#ead8d2] shadow-[0_6px_24px_-18px_rgba(56,24,36,0.35)]"
       }`}
     >
-      <div className="max-w-5xl mx-auto px-3 py-2.5 flex items-center gap-2.5">
+      <div className="max-w-5xl mx-auto px-3 py-2.5 flex items-center gap-1 sm:gap-2.5">
         {showBack && (
           <button
             type="button"
@@ -141,13 +141,26 @@ export default function Header({
         <Link
           href="/"
           aria-label="The Velvet Yarn home"
-          className="shrink-0 w-11 h-11 rounded-full overflow-hidden bg-[#f8f5ec] border border-[#e6d2cb] flex items-center justify-center shadow-sm active:scale-95 transition"
+          className={`shrink-0 flex items-center gap-2 sm:gap-2.5 active:scale-95 transition ${
+            isOverlay
+              ? "sm:pr-4 sm:rounded-full sm:bg-white/75 sm:backdrop-blur-md sm:border sm:border-white/65 sm:shadow-sm"
+              : ""
+          }`}
         >
-          <img
-            src="/logo.jpg"
-            alt="The Velvet Yarn"
-            className="w-full h-full object-cover"
-          />
+          <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden bg-[#f8f5ec] border border-[#e6d2cb] flex items-center justify-center shadow-sm shrink-0">
+            <img
+              src="/logo.jpg"
+              alt="The Velvet Yarn"
+              className="w-full h-full object-cover"
+            />
+          </span>
+          <span
+            className={`font-serif font-normal uppercase text-[10.5px] sm:text-[13px] tracking-[0.11em] sm:tracking-[0.22em] text-[#1e1619] whitespace-nowrap leading-none ${
+              showBack ? "hidden sm:inline" : "inline"
+            }`}
+          >
+            The Velvet Yarn
+          </span>
         </Link>
 
         <div className="flex-1" />
@@ -157,7 +170,7 @@ export default function Header({
           onClick={() => setSearchOpen(true)}
           aria-label="Search products"
           aria-expanded={searchOpen}
-          className={`relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:text-[#9f2b4e] active:scale-95 transition shrink-0 ${iconPillClass}`}
+          className={`relative w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:text-[#9f2b4e] active:scale-95 transition shrink-0 ${iconPillClass}`}
         >
           <Search className="w-5 h-5 text-[#6b4c7a]" strokeWidth={1.9} />
         </button>
@@ -253,12 +266,12 @@ export default function Header({
 
        <Link
           href="/saved"
-          className={`relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:text-[#9f2b4e] transition shrink-0 ${iconPillClass}`}
+          className={`relative w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:text-[#9f2b4e] transition shrink-0 ${iconPillClass}`}
           aria-label="Saved items"
         >
           <Heart className="w-5 h-5 text-[#9f2b4e]" strokeWidth={1.9} />
           {(wishlistIds?.length || 0) > 0 && (
-            <span className="absolute top-1 right-1 min-w-[17px] h-[17px] rounded-full bg-[#9f2b4e] text-white text-[10px] font-bold flex items-center justify-center px-1">
+            <span className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 min-w-[17px] h-[17px] rounded-full bg-[#9f2b4e] text-white text-[10px] font-bold flex items-center justify-center px-1">
               {wishlistIds.length}
             </span>
           )}
@@ -266,7 +279,7 @@ export default function Header({
 
         <Link
           href="/cart"
-          className={`relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:text-[#9f2b4e] transition-transform duration-300 ease-out shrink-0 ${
+          className={`relative w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:text-[#9f2b4e] transition-transform duration-300 ease-out shrink-0 ${
             cartBump ? "scale-125 bg-[#fdf3f6] text-[#9f2b4e]" : `scale-100 ${iconPillClass}`
           }`}
           aria-label="Cart"
@@ -274,7 +287,7 @@ export default function Header({
           <ShoppingCart className="w-5 h-5 text-[#b85a3a]" strokeWidth={1.9} />
           {cartCount > 0 && (
             <span
-              className={`absolute top-1 right-1 min-w-[17px] h-[17px] rounded-full bg-[#b85a3a] text-white text-[10px] font-bold flex items-center justify-center px-1 transition-transform duration-300 ${
+              className={`absolute top-0.5 right-0.5 sm:top-1 sm:right-1 min-w-[17px] h-[17px] rounded-full bg-[#b85a3a] text-white text-[10px] font-bold flex items-center justify-center px-1 transition-transform duration-300 ${
                 cartBump ? "scale-125" : "scale-100"
               }`}
             >
@@ -288,7 +301,7 @@ export default function Header({
             <button
               type="button"
               onClick={() => setMenuOpen((prev) => !prev)}
-              className="w-11 h-11 rounded-full bg-[#fde8ef] text-[#7c1d3b] text-xs font-bold flex items-center justify-center border border-[#e7bfd0] active:scale-95 transition"
+              className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-[#fde8ef] text-[#7c1d3b] text-xs font-bold flex items-center justify-center border border-[#e7bfd0] active:scale-95 transition"
               aria-label="Account menu"
               aria-expanded={menuOpen}
             >
@@ -378,7 +391,7 @@ export default function Header({
           <button
             type="button"
             onClick={() => openAuthModal("Sign in with Gmail to access your account")}
-            className={`w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] transition shrink-0 ${iconPillClass}`}
+            className={`w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-[#2b1820] transition shrink-0 ${iconPillClass}`}
             aria-label="Sign in"
           >
             <User className="w-5 h-5 text-[#4a6b5d]" strokeWidth={1.9} />
