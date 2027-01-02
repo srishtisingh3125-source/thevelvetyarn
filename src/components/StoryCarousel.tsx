@@ -5,34 +5,72 @@ import { Banner } from "@/lib/supabase";
 function StorySvg({ theme }: { theme: string }) {
   if (theme === "slow_fashion") {
     return (
-      <svg viewBox="0 0 180 180" className="w-36 h-36 sm:w-44 sm:h-44 drop-shadow-sm">
-        <circle cx="90" cy="90" r="68" fill="rgba(255,255,255,0.65)" />
-        <path d="M55 60 Q90 40 125 60 L132 128 Q90 140 48 128 Z" fill="#fb7185" opacity="0.9" />
-        <path d="M62 80 Q90 95 118 80 M58 100 Q90 115 122 100" stroke="#fff" strokeWidth="4" strokeLinecap="round" fill="none" />
-        <circle cx="90" cy="52" r="9" fill="#fde68a" />
+      <svg viewBox="0 0 180 180" className="w-36 h-36 sm:w-44 sm:h-44 drop-shadow-sm text-[#4a6b5d]">
+        <circle cx="90" cy="90" r="68" fill="rgba(255,255,255,0.72)" />
+        <path
+          d="M55 62 Q90 42 125 62 L132 126 Q90 138 48 126 Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="5.5"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M62 82 Q90 96 118 82 M58 102 Q90 116 122 102"
+          stroke="currentColor"
+          strokeWidth="4.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+        <circle cx="90" cy="52" r="7" fill="currentColor" />
       </svg>
     );
   }
   if (theme === "gift") {
     return (
-      <svg viewBox="0 0 180 180" className="w-36 h-36 sm:w-44 sm:h-44 drop-shadow-sm">
-        <circle cx="90" cy="90" r="68" fill="rgba(255,255,255,0.65)" />
-        <rect x="52" y="75" width="76" height="58" rx="14" fill="#c084fc" />
-        <rect x="82" y="75" width="16" height="58" fill="#fef08a" />
-        <path d="M90 75 C65 48 52 72 90 75 C128 72 115 48 90 75 Z" fill="#f472b6" />
+      <svg viewBox="0 0 180 180" className="w-36 h-36 sm:w-44 sm:h-44 drop-shadow-sm text-[#6b4c7a]">
+        <circle cx="90" cy="90" r="68" fill="rgba(255,255,255,0.72)" />
+        <rect
+          x="52"
+          y="76"
+          width="76"
+          height="56"
+          rx="14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="5.5"
+        />
+        <path
+          d="M90 76 V132 M52 100 H128"
+          stroke="currentColor"
+          strokeWidth="5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M90 76 C64 48 52 72 90 76 C128 72 116 48 90 76 Z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="5"
+          strokeLinejoin="round"
+        />
       </svg>
     );
   }
   return (
-    <svg viewBox="0 0 180 180" className="w-36 h-36 sm:w-44 sm:h-44 drop-shadow-sm">
-      <circle cx="90" cy="90" r="68" fill="rgba(255,255,255,0.7)" />
-      <path d="M70 110 L90 145 L110 110 Z" fill="#fed7aa" />
-      <circle cx="72" cy="80" r="18" fill="#fb7185" />
-      <circle cx="106" cy="78" r="17" fill="#f472b6" />
-      <circle cx="90" cy="64" r="19" fill="#fda4af" />
-      <circle cx="90" cy="64" r="7" fill="#fef08a" />
-      <circle cx="72" cy="80" r="6" fill="#fef08a" />
-      <circle cx="106" cy="78" r="6" fill="#fef08a" />
+    <svg viewBox="0 0 180 180" className="w-36 h-36 sm:w-44 sm:h-44 drop-shadow-sm text-[#9f2b4e]">
+      <circle cx="90" cy="90" r="68" fill="rgba(255,255,255,0.72)" />
+      <path
+        d="M70 108 L90 144 L110 108 Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="5"
+        strokeLinejoin="round"
+      />
+      <circle cx="72" cy="80" r="16" fill="none" stroke="currentColor" strokeWidth="5" />
+      <circle cx="108" cy="80" r="16" fill="none" stroke="currentColor" strokeWidth="5" />
+      <circle cx="90" cy="62" r="17" fill="none" stroke="currentColor" strokeWidth="5" />
+      <circle cx="90" cy="62" r="4.5" fill="currentColor" />
+      <circle cx="72" cy="80" r="4" fill="currentColor" />
+      <circle cx="108" cy="80" r="4" fill="currentColor" />
     </svg>
   );
 }

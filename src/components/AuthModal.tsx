@@ -9,8 +9,8 @@ export default function AuthModal() {
   return (
     <div className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
       <div className="bg-white rounded-3xl w-full max-w-sm p-6 relative shadow-xl">
-        <button onClick={closeAuthModal} className="absolute top-4 right-4 text-zinc-400 hover:text-zinc-700">
-          <X className="w-5 h-5" />
+        <button onClick={closeAuthModal} className="absolute top-4 right-4 hover:opacity-75 transition">
+          <X className="w-5 h-5 text-[#8c5a3c]" strokeWidth={1.9} />
         </button>
         <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center font-serif font-bold text-lg mb-4">
           VY

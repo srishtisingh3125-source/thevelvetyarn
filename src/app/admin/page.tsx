@@ -10,11 +10,19 @@ export default function AdminPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [category, setCategory] = useState("Bouquets");
   const [price, setPrice] = useState("");
   const [origPrice, setOrigPrice] = useState("");
+  const [rating, setRating] = useState("4.8");
+  const [ratingCount, setRatingCount] = useState("24");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const previewDiscount =
+    Number(origPrice) > Number(price) && Number(price) > 0
+      ? Math.round(((Number(origPrice) - Number(price)) / Number(origPrice)) * 100)
+      : 0;
 
   const [bTitle, setBTitle] = useState("");
   const [bSub, setBSub] = useState("");
@@ -86,16 +94,22 @@ export default function AdminPage() {
       const image_url = await uploadImage(file);
       const { error } = await supabase.from("products").insert({
         title: title.trim(),
+        description: description.trim() || null,
         category,
         price: Number(price),
         original_price: origPrice ? Number(origPrice) : null,
+        rating: rating ? Number(rating) : 4.8,
+        rating_count: ratingCount ? Number(ratingCount) : 24,
         image_url,
         is_sold_out: false,
       });
       if (error) throw error;
       setTitle("");
+      setDescription("");
       setPrice("");
       setOrigPrice("");
+      setRating("4.8");
+      setRatingCount("24");
       setFile(null);
       await load();
       alert("Product published!");
@@ -154,54 +168,143 @@ export default function AdminPage() {
         </div>
 
         {/* Add Product */}
-        <form onSubmit={addProduct} className="bg-white rounded-2xl p-4 shadow-xs space-y-3">
-          <h2 className="font-semibold text-sm flex items-center gap-1.5">
-            <Plus className="w-4 h-4" /> Add New Product
-          </h2>
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Product Name (e.g. Rose Crochet Bouquet)"
-            className="w-full border rounded-xl px-3 py-2 text-sm"
-          />
-          <div className="grid grid-cols-3 gap-2">
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="border rounded-xl px-2 py-2 text-sm"
-            >
-              {CATEGORIES.filter((c) => c !== "For You" && c !== "Sale").map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-            <input
-              type="number"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="Price ₹"
-              className="border rounded-xl px-3 py-2 text-sm"
-            />
-            <input
-              type="number"
-              value={origPrice}
-              onChange={(e) => setOrigPrice(e.target.value)}
-              placeholder="MRP ₹ (optional)"
-              className="border rounded-xl px-3 py-2 text-sm"
-            />
+        <form onSubmit={addProduct} className="silk-card rounded-3xl p-4 sm:p-5 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#f0e3de] pb-2.5">
+            <h2 className="font-serif font-semibold text-base text-[#1e1619] flex items-center gap-1.5">
+              <Plus className="w-4 h-4 text-[#9f2b4e]" /> Publish New Product
+            </h2>
+            {previewDiscount > 0 && (
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#fde8ef] text-[#9f2b4e]">
+                {previewDiscount}% OFF
+              </span>
+            )}
           </div>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            className="text-xs"
-          />
+
+          <div className="space-y-3">
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c4950] mb-1">
+                Product Title <span className="text-[#9f2b4e]">*</span>
+              </label>
+              <input
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Rose Crochet Bouquet"
+                className="w-full border border-[#e7d8d3] focus:border-[#9f2b4e] rounded-xl px-3.5 py-2.5 text-sm outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c4950] mb-1">
+                Short Description / Details
+              </label>
+              <textarea
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="e.g. Hand-crocheted cotton yarn, 12-inch stem, gift-ready wrap"
+                className="w-full border border-[#e7d8d3] focus:border-[#9f2b4e] rounded-xl px-3.5 py-2 text-sm outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c4950] mb-1">
+                  Category <span className="text-[#9f2b4e]">*</span>
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full border border-[#e7d8d3] focus:border-[#9f2b4e] rounded-xl px-3 py-2.5 text-sm bg-white outline-none"
+                >
+                  {CATEGORIES.filter((c) => c !== "For You" && c !== "Sale").map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c4950] mb-1">
+                  Selling Price (₹) <span className="text-[#9f2b4e]">*</span>
+                </label>
+                <input
+                  required
+                  type="number"
+                  min="1"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="e.g. 499"
+                  className="w-full border border-[#e7d8d3] focus:border-[#9f2b4e] rounded-xl px-3 py-2.5 text-sm outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c4950] mb-1">
+                  MRP (₹) <span className="text-[#8d767e] normal-case">(for % OFF)</span>
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  value={origPrice}
+                  onChange={(e) => setOrigPrice(e.target.value)}
+                  placeholder="e.g. 899"
+                  className="w-full border border-[#e7d8d3] focus:border-[#9f2b4e] rounded-xl px-3 py-2.5 text-sm outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c4950] mb-1">
+                  Rating (1–5)
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="1"
+                  max="5"
+                  value={rating}
+                  onChange={(e) => setRating(e.target.value)}
+                  placeholder="4.8"
+                  className="w-full border border-[#e7d8d3] focus:border-[#9f2b4e] rounded-xl px-3 py-2.5 text-sm outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c4950] mb-1">
+                  Ratings Count
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={ratingCount}
+                  onChange={(e) => setRatingCount(e.target.value)}
+                  placeholder="24"
+                  className="w-full border border-[#e7d8d3] focus:border-[#9f2b4e] rounded-xl px-3 py-2.5 text-sm outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c4950] mb-1">
+                Product Photo (Portrait 3:4 recommended) <span className="text-[#9f2b4e]">*</span>
+              </label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                className="w-full text-xs border border-dashed border-[#d9c4bd] rounded-xl p-3 bg-[#faf5f2]"
+              />
+            </div>
+          </div>
+
           <button
             disabled={busy}
-            className="w-full py-2.5 rounded-xl bg-zinc-900 text-white text-sm font-semibold disabled:opacity-50"
+            className="w-full py-3 rounded-full velvet-btn-primary text-sm font-semibold disabled:opacity-50"
           >
-            {busy ? "Uploading..." : "Publish Live Product"}
+            {busy ? "Publishing..." : "Publish Live Product"}
           </button>
         </form>
 

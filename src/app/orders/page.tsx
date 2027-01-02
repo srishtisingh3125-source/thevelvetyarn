@@ -47,6 +47,11 @@ function OrdersContent() {
   }, [success, payment, clearCart]);
 
   useEffect(() => {
+    if (!user) {
+      setOrder(null);
+      setLoadingOrder(false);
+      return;
+    }
     if (!orderId && !txnid) return;
     let active = true;
     setLoadingOrder(true);
@@ -70,7 +75,7 @@ function OrdersContent() {
     return () => {
       active = false;
     };
-  }, [orderId, txnid]);
+  }, [user, orderId, txnid]);
 
   const absoluteParcelOrderId = order?.shiprocket_order_id || srOrderIdParam || null;
   const shipping = getShippingWindow(order?.created_at || new Date());
@@ -118,7 +123,7 @@ function OrdersContent() {
         </Link>
       </div>
 
-      {(success === "cod" || payment === "success" || payment === "paid") && (
+      {user && (success === "cod" || payment === "success" || payment === "paid") && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-950 rounded-2xl p-4 flex items-start gap-2.5 text-xs">
           <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
           <div className="space-y-0.5">
@@ -130,13 +135,13 @@ function OrdersContent() {
             </p>
             <p className="text-emerald-800">
               Confirmation &amp; invoice dispatched from <strong>support@thevelvetyarn.com</strong> to{" "}
-              <strong>{user?.email || order?.customer_name || "your email"}</strong>.
+              <strong>{user.email || order?.customer_name || "your email"}</strong>.
             </p>
           </div>
         </div>
       )}
 
-      {payment && payment !== "success" && (
+      {user && payment && payment !== "success" && (
         <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-3 text-xs">
           Payment status: <strong>{payment}</strong>
           {txnid ? ` (${txnid})` : ""}. Need help?{" "}
@@ -146,7 +151,20 @@ function OrdersContent() {
         </div>
       )}
 
-      {loadingOrder ? (
+      {!user ? (
+        <div className="silk-card rounded-3xl p-6 text-center space-y-3">
+          <p className="font-serif text-lg font-semibold text-[#1e1619]">
+            Sign in to verify dispatch details
+          </p>
+          <button
+            type="button"
+            onClick={() => openAuthModal("Sign in to view your dispatch status")}
+            className="px-5 py-2.5 rounded-2xl velvet-btn-primary text-sm font-semibold"
+          >
+            Sign in with Google
+          </button>
+        </div>
+      ) : loadingOrder ? (
         <div className="silk-card rounded-3xl p-6 text-center text-xs text-[#5c4f54]">
           Fetching your Shiprocket parcel details…
         </div>

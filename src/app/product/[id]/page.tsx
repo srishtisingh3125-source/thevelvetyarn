@@ -4,14 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
-  ChevronLeft,
+ChevronLeft,
   ChevronRight,
   Heart,
   Maximize2,
+  Plus,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
   Truck,
+  X,
 } from "lucide-react";
 import Header from "@/components/Header";
 import ProductCard from "@/components/ProductCard";
@@ -59,7 +61,7 @@ export default function ProductDetailPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [slideIdx, setSlideIdx] = useState(0);
   const [fitMode, setFitMode] = useState<"fill" | "fit">("fit");
-
+  const [activeSheet, setActiveSheet] = useState<"details" | "shipping" | null>(null);
   useEffect(() => {
     if (!productId) {
       setLoading(false);
@@ -260,29 +262,28 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            <p className="text-sm leading-relaxed text-[#4a3940] whitespace-pre-line border-t border-[#f0e3de] pt-4">
-              {pAny.description ||
-                "Hand-crocheted in small batches using plush, curated yarns. Subtle variations in tension and dye lot are the signature of authentic slow craft."}
-            </p>
+            <div className="border-t border-b border-[#e6d7d2] divide-y divide-[#e6d7d2]">
+              <button
+                type="button"
+                onClick={() => setActiveSheet("details")}
+                className="w-full py-4 flex items-center justify-between text-left group transition"
+              >
+                <span className="text-lg font-normal text-[#1e1619] group-hover:text-[#9f2b4e] transition">
+                  Product Details
+                </span>
+                <Plus className="w-5 h-5 text-[#1e1619] group-hover:text-[#9f2b4e] transition" strokeWidth={1.5} />
+              </button>
 
-            <div className="space-y-2.5 text-xs">
-              <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#faf5f2] border border-[#ead8d2]">
-                <Truck className="w-4 h-4 text-[#9f2b4e] shrink-0 mt-0.5" strokeWidth={1.6} />
-                <div>
-                  <p className="font-semibold text-[#1e1619]">Shiprocket Express · {shippingLabel}</p>
-                  <p className="text-[#5c4f54]">Insured pan-India dispatch with live tracking.</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#faf5f2] border border-[#ead8d2]">
-                <ShieldCheck className="w-4 h-4 text-[#4b1d2e] shrink-0 mt-0.5" strokeWidth={1.6} />
-                <div>
-                  <p className="font-semibold text-[#1e1619]">7-Day Post-Delivery Refund Window</p>
-                  <p className="text-[#5c4f54]">
-                    Eligible within 7 days from delivered date in original packaging.
-                  </p>
-                </div>
-              </div>
+              <button
+                type="button"
+                onClick={() => setActiveSheet("shipping")}
+                className="w-full py-4 flex items-center justify-between text-left group transition"
+              >
+                <span className="text-lg font-normal text-[#1e1619] group-hover:text-[#9f2b4e] transition">
+                  Packaging, Shipping &amp; Returns
+                </span>
+                <Plus className="w-5 h-5 text-[#1e1619] group-hover:text-[#9f2b4e] transition" strokeWidth={1.5} />
+              </button>
             </div>
 
             <div className="space-y-3 pt-2">
@@ -293,7 +294,7 @@ export default function ProductDetailPage() {
                   onClick={() => addToCart(product)}
                   className="flex-1 py-3.5 px-4 rounded-2xl border border-[#2b1820] bg-white hover:bg-[#faf5f2] text-[#1e1619] text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-40 transition"
                 >
-                  <ShoppingBag className="w-4 h-4" strokeWidth={1.6} />
+                  <ShoppingBag className="w-4 h-4 text-[#b85a3a]" strokeWidth={1.9} />
                   Add to Bag
                 </button>
                 <button
@@ -336,7 +337,7 @@ export default function ProductDetailPage() {
           <section className="space-y-5 pt-4 border-t border-[#e6d2cb]">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#9f2b4e]" strokeWidth={1.6} />
+                <Sparkles className="w-4 h-4 text-[#c88a2e]" strokeWidth={1.9} />
                 <h2 className="text-2xl sm:text-3xl font-serif font-semibold text-[#1e1619]">
                   Curated For Your Edit
                 </h2>
@@ -354,6 +355,74 @@ export default function ProductDetailPage() {
           </section>
         )}
       </div>
+
+      {activeSheet && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center">
+          <button
+            type="button"
+            aria-label="Close details drawer"
+            onClick={() => setActiveSheet(null)}
+            className="fixed inset-0 bg-[#1e1619]/40 backdrop-blur-[2px]"
+          />
+          <div className="atelier-drawer-up relative z-10 w-full max-w-xl min-h-[48vh] max-h-[70vh] overflow-y-auto bg-[#fffcfa] rounded-t-[32px] border-t border-x border-[#ead8d2] shadow-[0_-20px_50px_-15px_rgba(30,22,25,0.28)] px-6 pt-3 pb-10">
+            <div className="w-11 h-1 rounded-full bg-[#dfd0ca] mx-auto mb-5" />
+
+            <div className="flex items-center justify-between border-b border-[#efe3de] pb-3.5 mb-5">
+              <h2 className="text-2xl font-bold text-[#1e1619]">
+                {activeSheet === "details" ? "Product Details" : "Packaging, Shipping & Returns"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setActiveSheet(null)}
+                aria-label="Close"
+                className="w-9 h-9 rounded-full bg-[#f5ece8] hover:bg-[#ead8d2] flex items-center justify-center text-[#1e1619] transition"
+              >
+                <X className="w-4 h-4" strokeWidth={1.8} />
+              </button>
+            </div>
+
+            {activeSheet === "details" ? (
+              <div className="space-y-4 text-base font-normal leading-relaxed text-[#4a3940]">
+                <p className="whitespace-pre-line">
+                  {pAny.description ||
+                    "Hand-crocheted in small batches using plush, curated yarns. Subtle variations in tension and dye lot are the signature of authentic slow craft."}
+                </p>
+                <ul className="space-y-2 text-sm text-[#5c4f54] border-t border-[#f0e3de] pt-4">
+                  <li>• Category: <strong className="font-bold text-[#1e1619]">{product.category || "Atelier Edition"}</strong></li>
+                  <li>• Craft: Hand-stitched in India in small batches</li>
+                  <li>• Care: Gentle hand wash in cold water; lay flat to dry</li>
+                </ul>
+              </div>
+            ) : (
+              <div className="space-y-4 text-sm font-normal text-[#4a3940]">
+                <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#faf5f2] border border-[#ead8d2]">
+                  <Truck className="w-5 h-5 text-[#4a6b5d] shrink-0 mt-0.5" strokeWidth={1.9} />
+                  <div className="space-y-1">
+                    <p className="text-base font-bold text-[#1e1619]">
+                      Shiprocket Express · {shippingLabel}
+                    </p>
+                    <p className="text-[#5c4f54]">
+                      Insured pan-India dispatch with live AWB tracking sent to your registered email.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 p-4 rounded-2xl bg-[#faf5f2] border border-[#ead8d2]">
+                  <ShieldCheck className="w-5 h-5 text-[#6b4c7a] shrink-0 mt-0.5" strokeWidth={1.9} />
+                  <div className="space-y-1">
+                    <p className="text-base font-bold text-[#1e1619]">
+                      7-Day Post-Delivery Refund Window
+                    </p>
+                    <p className="text-[#5c4f54]">
+                      Eligible within 7 days from the delivered date for unused items in original packaging or verified transit damage.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }

@@ -64,8 +64,8 @@ export default function HomePage() {
       <CategoryBar active={activeCat} onSelect={setActiveCat} />
       <StoryCarousel banners={banners} onSelectCategory={setActiveCat} />
 
-      <section className="max-w-5xl mx-auto px-3.5 pt-6">
-        <div className="flex items-center justify-between mb-3.5">
+      <section className="max-w-5xl mx-auto px-0 sm:px-3.5 pt-5">
+        <div className="flex items-center justify-between mb-3 px-3.5 sm:px-0">
           <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#1e1619]">
             {activeCat === "For You" ? "Trending Drops" : activeCat}
           </h2>
@@ -81,17 +81,17 @@ export default function HomePage() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-0 sm:gap-3.5">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-72 silk-card rounded-3xl animate-pulse" />
+              <div key={i} className="aspect-[3/4] bg-[#f4eae6] border-r border-b border-[#ead8d2] animate-pulse" />
             ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="silk-card rounded-3xl p-10 text-center text-sm text-[#5c4f54]">
+          <div className="mx-3.5 sm:mx-0 silk-card rounded-3xl p-10 text-center text-sm text-[#5c4f54]">
             No crochet drops found in this category yet. Check back soon or add one from Admin!
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-0 sm:gap-3.5 border-t border-[#ead8d2] sm:border-t-0">
             {filtered.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -102,21 +102,21 @@ export default function HomePage() {
       <footer className="max-w-5xl mx-auto px-3.5 pt-12 pb-6 space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
           <div className="silk-card rounded-2xl p-3.5 flex items-start gap-2.5">
-            <Sparkles className="w-4 h-4 text-[#9f2b4e] shrink-0 mt-0.5" strokeWidth={1.6} />
+            <Sparkles className="w-4 h-4 text-[#c88a2e] shrink-0 mt-0.5" strokeWidth={1.9} />
             <div>
               <p className="font-semibold text-[#1e1619]">Small-Batch Atelier Craft</p>
               <p className="text-[#5c4f54]">Hand-stitched bouquets, tops &amp; charms.</p>
             </div>
           </div>
           <div className="silk-card rounded-2xl p-3.5 flex items-start gap-2.5">
-            <Truck className="w-4 h-4 text-[#4b1d2e] shrink-0 mt-0.5" strokeWidth={1.6} />
+            <Truck className="w-4 h-4 text-[#4a6b5d] shrink-0 mt-0.5" strokeWidth={1.9} />
             <div>
               <p className="font-semibold text-[#1e1619]">Shiprocket Express</p>
               <p className="text-[#5c4f54]">7–9 day pan-India tracked dispatch.</p>
             </div>
           </div>
           <div className="silk-card rounded-2xl p-3.5 flex items-start gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-[#9f2b4e] shrink-0 mt-0.5" strokeWidth={1.6} />
+            <ShieldCheck className="w-4 h-4 text-[#6b4c7a] shrink-0 mt-0.5" strokeWidth={1.9} />
             <div>
               <p className="font-semibold text-[#1e1619]">7-Day Refund Window</p>
               <p className="text-[#5c4f54]">Eligible from delivered date for unused/damaged items.</p>

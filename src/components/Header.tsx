@@ -105,10 +105,10 @@ export default function Header({
           <button
             type="button"
             onClick={() => (backHref ? router.push(backHref) : router.back())}
-            className="shrink-0 w-11 h-11 rounded-full bg-[#f5ece8] hover:bg-[#ead8d2] border border-[#e3cdc6] text-[#1e1619] flex items-center justify-center active:scale-95 transition"
+            className="shrink-0 w-11 h-11 rounded-full bg-[#f5ece8] hover:bg-[#ead8d2] border border-[#e3cdc6] flex items-center justify-center active:scale-95 transition"
             aria-label="Go back"
           >
-            <ArrowLeft className="w-4 h-4" strokeWidth={1.7} />
+            <ArrowLeft className="w-4 h-4 text-[#3b5b7a]" strokeWidth={1.9} />
           </button>
         )}
 
@@ -128,17 +128,10 @@ export default function Header({
             <path
               d="M1 6 C5 1, 9 9, 13 5 C17 1, 21 9, 25 5 C29 1, 33 9, 37 5 C40 2, 42 5, 43 5"
               fill="none"
-              stroke="url(#yarnWave)"
+              stroke="#9f2b4e"
               strokeWidth="2.4"
               strokeLinecap="round"
             />
-            <defs>
-              <linearGradient id="yarnWave" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#9f2b4e" />
-                <stop offset="45%" stopColor="#d4885a" />
-                <stop offset="100%" stopColor="#3b264d" />
-              </linearGradient>
-            </defs>
           </svg>
         </Link>
 
@@ -151,7 +144,7 @@ export default function Header({
           aria-expanded={searchOpen}
           className="relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:bg-[#f5ece8] hover:text-[#9f2b4e] active:scale-95 transition shrink-0"
         >
-          <Search className="w-5 h-5" strokeWidth={1.7} />
+          <Search className="w-5 h-5 text-[#6b4c7a]" strokeWidth={1.9} />
         </button>
 
         {searchOpen && (
@@ -247,7 +240,7 @@ export default function Header({
           className="relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:bg-[#f5ece8] hover:text-[#9f2b4e] transition shrink-0"
           aria-label="Saved items"
         >
-          <Heart className="w-5 h-5" strokeWidth={1.65} />
+          <Heart className="w-5 h-5 text-[#9f2b4e]" strokeWidth={1.9} />
           {(wishlistIds?.length || 0) > 0 && (
             <span className="absolute top-1 right-1 min-w-[17px] h-[17px] rounded-full bg-[#9f2b4e] text-white text-[10px] font-bold flex items-center justify-center px-1">
               {wishlistIds.length}
@@ -262,7 +255,7 @@ export default function Header({
           }`}
           aria-label="Cart"
         >
-          <ShoppingCart className="w-5 h-5" strokeWidth={1.65} />
+          <ShoppingCart className="w-5 h-5 text-[#b85a3a]" strokeWidth={1.9} />
           {cartCount > 0 && (
             <span
               className={`absolute top-1 right-1 min-w-[17px] h-[17px] rounded-full bg-[#b85a3a] text-white text-[10px] font-bold flex items-center justify-center px-1 transition-transform duration-300 ${
@@ -372,7 +365,7 @@ export default function Header({
             className="w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:bg-[#f5ece8] transition shrink-0"
             aria-label="Sign in"
           >
-            <User className="w-5 h-5" strokeWidth={1.65} />
+            <User className="w-5 h-5 text-[#4a6b5d]" strokeWidth={1.9} />
           </button>
         )}
       </div>

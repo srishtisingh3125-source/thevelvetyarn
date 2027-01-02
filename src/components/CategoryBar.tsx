@@ -3,14 +3,14 @@ import { Sparkles, Tag, Flower2, Shirt, KeyRound, ShoppingBag, Heart, Wand2 } fr
 import { CATEGORIES } from "@/lib/supabase";
 
 const ICONS: Record<string, React.ReactNode> = {
-  "For You": <Sparkles className="w-5 h-5" />,
-  Sale: <Tag className="w-5 h-5" />,
-  Bouquets: <Flower2 className="w-5 h-5" />,
-  Tops: <Shirt className="w-5 h-5" />,
-  Keychains: <KeyRound className="w-5 h-5" />,
-  Bags: <ShoppingBag className="w-5 h-5" />,
-  Plushies: <Heart className="w-5 h-5" />,
-  Custom: <Wand2 className="w-5 h-5" />,
+  "For You": <Sparkles className="w-5 h-5 text-[#c88a2e]" strokeWidth={1.9} />,
+  Sale: <Tag className="w-5 h-5 text-[#b84a39]" strokeWidth={1.9} />,
+  Bouquets: <Flower2 className="w-5 h-5 text-[#9f2b4e]" strokeWidth={1.9} />,
+  Tops: <Shirt className="w-5 h-5 text-[#4a6b5d]" strokeWidth={1.9} />,
+  Keychains: <KeyRound className="w-5 h-5 text-[#6b4c7a]" strokeWidth={1.9} />,
+  Bags: <ShoppingBag className="w-5 h-5 text-[#8c5a3c]" strokeWidth={1.9} />,
+  Plushies: <Heart className="w-5 h-5 text-[#c45c7e]" strokeWidth={1.9} />,
+  Custom: <Wand2 className="w-5 h-5 text-[#3b5b7a]" strokeWidth={1.9} />,
 };
 
 export default function CategoryBar({

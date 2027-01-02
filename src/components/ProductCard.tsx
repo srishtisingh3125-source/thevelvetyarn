@@ -14,11 +14,15 @@ export default function ProductCard({ product }: { product: Product }) {
       ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
       : 0;
 
- const showLuxuryMarkdown = discount >= 5 && discount <= 70;
+ const pAny = product as any;
+  const ratingVal = Number(pAny.rating || 4.8).toFixed(1);
+  const rawCount = Number(pAny.rating_count ?? 24);
+  const formattedCount =
+    rawCount >= 1000 ? `${(rawCount / 1000).toFixed(1)}k` : String(rawCount);
 
   return (
-    <div className="atelier-rise silk-card rounded-3xl overflow-hidden flex flex-col group transition duration-300 hover:-translate-y-0.5">
-      <div className="relative aspect-[4/5] bg-[#f7efe9] overflow-hidden">
+    <div className="bg-white sm:silk-card sm:rounded-2xl overflow-hidden flex flex-col group border-b border-r border-[#f0e3de] sm:border">
+      <div className="relative aspect-[3/4] bg-[#f7efe9] overflow-hidden">
         <Link
           href={`/product/${product.id}`}
           className="block w-full h-full"
@@ -32,84 +36,69 @@ export default function ProductCard({ product }: { product: Product }) {
             }`}
           />
         </Link>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            toggleWishlist(product.id);
-          }}
-          aria-label="Save item"
-          aria-pressed={saved}
-          className="absolute top-2 right-2 w-11 h-11 rounded-full bg-white/92 backdrop-blur-xs border border-[#ead8d2] flex items-center justify-center shadow-xs active:scale-95 transition"
-        >
-          <Heart
-            strokeWidth={1.65}
-            className={`w-4 h-4 transition-transform duration-200 ${
-              saved ? "fill-[#9f2b4e] text-[#9f2b4e] scale-110" : "text-[#4a3940]"
-            }`}
-          />
-        </button>
 
-        {product.is_sold_out ? (
-          <span className="absolute top-2.5 left-2.5 bg-[#2b1820]/90 text-[#fff7f9] text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-full">
+        {product.is_sold_out && (
+          <span className="absolute top-2 left-2 bg-[#2b1820]/90 text-[#fff7f9] text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full">
             Sold Out
           </span>
-        ) : showLuxuryMarkdown ? (
-          <span className="absolute top-2.5 left-2.5 bg-[#4b1d2e]/95 text-[#fdf7f8] text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-full shadow-xs">
-            Save {discount}%
-          </span>
-        ) : null}
+        )}
+
+        <div className="absolute bottom-2 left-2 bg-white/92 backdrop-blur-xs text-[#1e1619] text-[11px] font-semibold px-2 py-0.5 rounded-full shadow-xs flex items-center gap-1 leading-none">
+          <span>{ratingVal}</span>
+          <span className="text-[#0f8a65] text-[10px]">★</span>
+          <span className="text-[#d4c4be]">|</span>
+          <span className="text-[#5c4f54] font-medium">{formattedCount}</span>
+        </div>
       </div>
 
-      <div className="p-3.5 flex-1 flex flex-col justify-between gap-2.5 text-[#1e1619]">
-        <div>
-          <p className="text-[10px] uppercase tracking-[0.14em] text-[#9f2b4e] font-semibold">
-            {product.category}
-          </p>
-          <Link
-            href={`/product/${product.id}`}
-            className="block text-left text-[17px] font-serif font-semibold text-[#1e1619] line-clamp-1 mt-0.5 hover:text-[#9f2b4e] transition"
-          >
-            {product.title}
-          </Link>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-base font-bold text-[#1e1619]">₹{product.price}</span>
-            {product.original_price && product.original_price > product.price && (
-              <span className="text-xs text-[#8a797f] line-through">
-                ₹{product.original_price}
-              </span>
-            )}
+      <div className="px-2.5 pt-2 pb-3 flex-1 flex flex-col justify-between text-[#1e1619]">
+        <div className="flex items-start justify-between gap-1.5">
+          <div className="min-w-0 flex-1">
+            <p className="text-[12px] font-bold text-[#1e1619] truncate">
+              {product.category || "The Velvet Yarn"}
+            </p>
+            <Link
+              href={`/product/${product.id}`}
+              className="block text-[12px] text-[#5c4f54] truncate mt-0.5 hover:text-[#9f2b4e] transition"
+            >
+              {product.title}
+            </Link>
           </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleWishlist(product.id);
+            }}
+            aria-label="Save item"
+            aria-pressed={saved}
+            className="shrink-0 p-1 -mr-1 text-[#2b1820] active:scale-90 transition"
+          >
+            <Heart
+              strokeWidth={1.7}
+              className={`w-4 h-4 transition-transform duration-200 ${
+                saved ? "fill-[#9f2b4e] text-[#9f2b4e] scale-110" : "text-[#4a3940]"
+              }`}
+            />
+          </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 pt-1">
-          <button
-            type="button"
-            disabled={product.is_sold_out}
-            onClick={() => addToCart(product)}
-            className="min-h-[40px] py-2 px-2 rounded-xl bg-[#f7ece8] hover:bg-[#efe0da] border border-[#e3cdc6] text-[#2b1820] text-[11px] font-semibold whitespace-nowrap flex items-center justify-center gap-1 active:scale-[0.98] disabled:opacity-50 transition"
-          >
-            <ShoppingBag className="w-3.5 h-3.5 shrink-0" strokeWidth={1.6} />
-            <span>Add</span>
-          </button>
-          <button
-            type="button"
-            disabled={product.is_sold_out}
-            onClick={() => {
-              if (!user) {
-                openAuthModal("Sign in with Gmail to buy this piece");
-                return;
-              }
-              if (product.is_sold_out) return;
-              try {
-                sessionStorage.setItem("tvy_buy_now", JSON.stringify([{ product, qty: 1 }]));
-              } catch {}
-              router.push("/checkout?buyNow=1");
-            }}
-            className="min-h-[40px] py-2 px-2 rounded-xl velvet-btn-primary text-[11px] font-semibold whitespace-nowrap flex items-center justify-center active:scale-[0.98] disabled:opacity-50 transition"
-          >
-            Buy Now
-          </button>
+        <div className="flex items-baseline flex-wrap gap-1.5 mt-1.5">
+          <span className="text-[13px] font-bold text-[#1e1619]">
+            ₹{Number(product.price || 0).toLocaleString("en-IN")}
+          </span>
+          {product.original_price && product.original_price > product.price && (
+            <>
+              <span className="text-[11px] text-[#8a797f] line-through">
+                ₹{Number(product.original_price).toLocaleString("en-IN")}
+              </span>
+              {discount > 0 && (
+                <span className="text-[11px] font-semibold text-[#c95b3c]">
+                  ({discount}% OFF)
+                </span>
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>
