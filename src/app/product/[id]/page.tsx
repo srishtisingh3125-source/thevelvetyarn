@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -60,8 +60,17 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [slideIdx, setSlideIdx] = useState(0);
-  const [fitMode, setFitMode] = useState<"fill" | "fit">("fit");
+  const [fullScreenOpen, setFullScreenOpen] = useState(false);
   const [activeSheet, setActiveSheet] = useState<"details" | "shipping" | null>(null);
+  const galleryRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToSlide = (idx: number) => {
+    setSlideIdx(idx);
+    const el = galleryRef.current;
+    if (el) {
+      el.scrollTo({ left: idx * el.clientWidth, behavior: "smooth" });
+    }
+  };
   useEffect(() => {
     if (!productId) {
       setLoading(false);
@@ -163,65 +172,105 @@ export default function ProductDetailPage() {
 
   return (
     <main className="min-h-screen velvet-atelier-bg text-[#1e1619] pb-28">
-      <Header showBack backHref="/" />
+      <div className="fixed top-0 inset-x-0 z-40 lg:sticky">
+        <Header showBack backHref="/" />
+      </div>
 
-      <div className="max-w-6xl mx-auto px-3.5 sm:px-6 py-6 lg:py-10 space-y-14">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-10 items-start">
+      <div className="max-w-6xl mx-auto px-0 sm:px-6 pt-0 lg:py-10 space-y-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-10 items-start">
           <div className="lg:col-span-7 space-y-3">
-            <div className="relative silk-card rounded-[28px] overflow-hidden bg-[#f7efe9] aspect-[4/5] sm:aspect-[5/4] flex items-center justify-center">
-              <img
-                src={images[slideIdx] || "/placeholder.png"}
-                alt={`${product.title} view ${slideIdx + 1}`}
-                className={`w-full h-full transition duration-500 ${
-                  fitMode === "fit" ? "object-contain p-4 sm:p-6" : "object-cover"
-                } ${isSoldOut ? "opacity-65 grayscale" : ""}`}
-              />
+            <div className="relative w-full h-[55svh] sm:h-auto sm:aspect-[5/4] sm:rounded-[28px] sm:silk-card overflow-hidden bg-[#f7efe9]">
+              <div
+                ref={galleryRef}
+                onScroll={(e) => {
+                  if (images.length <= 1) return;
+                  const el = e.currentTarget;
+                  const next = Math.round(el.scrollLeft / el.clientWidth);
+                  if (next !== slideIdx) setSlideIdx(next);
+                }}
+                className="flex w-full h-full overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth"
+              >
+                {(images.length ? images : ["/placeholder.png"]).map((src, i) => (
+                  <button
+                    key={`${src}-${i}`}
+                    type="button"
+                    onClick={() => {
+                      setSlideIdx(i);
+                      setFullScreenOpen(true);
+                    }}
+                    className="w-full h-full shrink-0 snap-center block focus:outline-none"
+                    aria-label={`Open ${product.title} photo ${i + 1} full screen`}
+                  >
+                    <img
+                      src={src}
+                      alt={`${product.title} view ${i + 1}`}
+                      className={`w-full h-full object-cover ${
+                        isSoldOut ? "opacity-65 grayscale" : ""
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
 
               {discount > 0 && (
-                <span className="absolute top-4 left-4 px-3 py-1 rounded-full bg-[#4b1d2e] text-[#fdf7f8] text-[11px] font-semibold tracking-wider uppercase">
+                <span className="absolute top-20 lg:top-4 left-4 z-10 px-3 py-1 rounded-full bg-[#4b1d2e]/95 text-[#fdf7f8] text-[11px] font-semibold tracking-wider uppercase shadow-xs">
                   {discount}% Savings
                 </span>
               )}
 
               <button
                 type="button"
-                onClick={() => setFitMode((m) => (m === "fit" ? "fill" : "fit"))}
-                className="absolute bottom-4 right-4 px-3 py-1.5 rounded-full bg-white/90 backdrop-blur border border-[#e3cdc6] text-[11px] font-medium text-[#2b1820] flex items-center gap-1.5 shadow-xs hover:bg-white transition"
+                onClick={() => setFullScreenOpen(true)}
+                className="absolute bottom-4 right-4 z-10 px-3 py-1.5 rounded-full bg-white/90 backdrop-blur border border-[#e3cdc6] text-[11px] font-medium text-[#2b1820] flex items-center gap-1.5 shadow-xs hover:bg-white transition"
               >
-                <Maximize2 className="w-3.5 h-3.5" strokeWidth={1.6} />
-                {fitMode === "fit" ? "Full Frame" : "Fit Photo"}
+                <Maximize2 className="w-3.5 h-3.5 text-[#3b5b7a]" strokeWidth={1.8} />
+                Full Screen
               </button>
 
               {images.length > 1 && (
                 <>
                   <button
                     type="button"
-                    onClick={() => setSlideIdx((i) => (i - 1 + images.length) % images.length)}
+                    onClick={() => scrollToSlide((slideIdx - 1 + images.length) % images.length)}
                     aria-label="Previous photo"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 border border-[#e3cdc6] flex items-center justify-center shadow-sm hover:bg-white transition"
+                    className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/90 border border-[#e3cdc6] items-center justify-center shadow-sm hover:bg-white transition"
                   >
                     <ChevronLeft className="w-5 h-5" strokeWidth={1.6} />
                   </button>
                   <button
                     type="button"
-                    onClick={() => setSlideIdx((i) => (i + 1) % images.length)}
+                    onClick={() => scrollToSlide((slideIdx + 1) % images.length)}
                     aria-label="Next photo"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 border border-[#e3cdc6] flex items-center justify-center shadow-sm hover:bg-white transition"
+                    className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/90 border border-[#e3cdc6] items-center justify-center shadow-sm hover:bg-white transition"
                   >
                     <ChevronRight className="w-5 h-5" strokeWidth={1.6} />
                   </button>
+
+                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 bg-black/35 backdrop-blur-xs px-2.5 py-1.5 rounded-full">
+                    {images.map((_, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        aria-label={`View photo ${i + 1}`}
+                        onClick={() => scrollToSlide(i)}
+                        className={`h-1.5 rounded-full transition-all ${
+                          i === slideIdx ? "w-5 bg-white" : "w-1.5 bg-white/55"
+                        }`}
+                      />
+                    ))}
+                  </div>
                 </>
               )}
             </div>
 
             {images.length > 1 && (
-              <div className="flex gap-2.5 overflow-x-auto pb-1">
+              <div className="flex gap-2.5 overflow-x-auto px-3.5 sm:px-0 pb-1">
                 {images.map((src, i) => (
                   <button
                     key={`${src}-${i}`}
                     type="button"
-                    onClick={() => setSlideIdx(i)}
-                    className={`w-20 h-20 rounded-2xl overflow-hidden border-2 shrink-0 bg-white transition ${
+                    onClick={() => scrollToSlide(i)}
+                    className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 shrink-0 bg-white transition ${
                       i === slideIdx
                         ? "border-[#4b1d2e]"
                         : "border-[#ead8d2] opacity-70 hover:opacity-100"
@@ -234,7 +283,7 @@ export default function ProductDetailPage() {
             )}
           </div>
 
-          <div className="lg:col-span-5 lg:sticky lg:top-24 silk-card rounded-[28px] p-6 sm:p-8 space-y-6">
+          <div className="lg:col-span-5 lg:sticky lg:top-24 -mt-5 lg:mt-0 relative z-10 silk-card rounded-t-[28px] lg:rounded-[28px] p-6 sm:p-8 space-y-6">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] uppercase tracking-[0.2em] text-[#9f2b4e] font-semibold">
@@ -355,6 +404,60 @@ export default function ProductDetailPage() {
           </section>
         )}
       </div>
+
+      {fullScreenOpen && (
+        <div className="fixed inset-0 z-50 bg-black flex flex-col">
+          <div className="flex items-center justify-between px-4 py-3.5 text-white">
+            <span className="text-xs font-medium tracking-wider uppercase text-white/80">
+              {images.length > 1 ? `${slideIdx + 1} / ${images.length}` : product.title}
+            </span>
+            <button
+              type="button"
+              onClick={() => setFullScreenOpen(false)}
+              aria-label="Close full screen"
+              className="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition"
+            >
+              <X className="w-5 h-5" strokeWidth={2} />
+            </button>
+          </div>
+
+          <div
+            onScroll={(e) => {
+              if (images.length <= 1) return;
+              const el = e.currentTarget;
+              const next = Math.round(el.scrollLeft / el.clientWidth);
+              if (next !== slideIdx) setSlideIdx(next);
+            }}
+            className="flex-1 flex overflow-x-auto snap-x snap-mandatory no-scrollbar scroll-smooth items-center"
+          >
+            {(images.length ? images : ["/placeholder.png"]).map((src, i) => (
+              <div
+                key={`fs-${src}-${i}`}
+                className="w-full h-full shrink-0 snap-center flex items-center justify-center p-2"
+              >
+                <img
+                  src={src}
+                  alt={`${product.title} full screen ${i + 1}`}
+                  className="max-w-full max-h-full object-contain"
+                />
+              </div>
+            ))}
+          </div>
+
+          {images.length > 1 && (
+            <div className="flex items-center justify-center gap-1.5 py-4">
+              {images.map((_, i) => (
+                <span
+                  key={i}
+                  className={`h-1.5 rounded-full transition-all ${
+                    i === slideIdx ? "w-5 bg-white" : "w-1.5 bg-white/40"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {activeSheet && (
         <div className="fixed inset-0 z-50 flex items-end justify-center">

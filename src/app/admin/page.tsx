@@ -1,7 +1,7 @@
 ﻿"use client";
 import { useEffect, useState } from "react";
 import Header from "@/components/Header";
-import { Banner, CATEGORIES, Product, supabase } from "@/lib/supabase";
+import { Banner, CATEGORIES, Product, SUBCATEGORIES, supabase } from "@/lib/supabase";
 import { useStore } from "@/context/StoreContext";
 import { Trash2, Plus, LogOut } from "lucide-react";
 
@@ -11,12 +11,13 @@ export default function AdminPage() {
   const [banners, setBanners] = useState<Banner[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("Bouquets");
+  const [category, setCategory] = useState("For Her");
+  const [subcategory, setSubcategory] = useState<string>(SUBCATEGORIES["For Her"]?.[0] ?? "");
   const [price, setPrice] = useState("");
   const [origPrice, setOrigPrice] = useState("");
   const [rating, setRating] = useState("4.8");
   const [ratingCount, setRatingCount] = useState("24");
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
 
   const previewDiscount =
@@ -26,7 +27,7 @@ export default function AdminPage() {
 
   const [bTitle, setBTitle] = useState("");
   const [bSub, setBSub] = useState("");
-  const [bCat, setBCat] = useState("Bouquets");
+  const [bCat, setBCat] = useState("For Her");
   const [bFile, setBFile] = useState<File | null>(null);
 
   const load = async () => {
@@ -88,19 +89,23 @@ export default function AdminPage() {
 
   const addProduct = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || !title || !price) return alert("Please add title, price and image.");
+    if (files.length === 0 || !title || !price) {
+      return alert("Please add title, price and at least one photo.");
+    }
     setBusy(true);
     try {
-      const image_url = await uploadImage(file);
+      const uploadedUrls = await Promise.all(files.map((f) => uploadImage(f)));
       const { error } = await supabase.from("products").insert({
         title: title.trim(),
         description: description.trim() || null,
         category,
+        subcategory: subcategory || null,
         price: Number(price),
         original_price: origPrice ? Number(origPrice) : null,
         rating: rating ? Number(rating) : 4.8,
         rating_count: ratingCount ? Number(ratingCount) : 24,
-        image_url,
+        image_url: uploadedUrls[0],
+        images: uploadedUrls,
         is_sold_out: false,
       });
       if (error) throw error;
@@ -110,7 +115,7 @@ export default function AdminPage() {
       setOrigPrice("");
       setRating("4.8");
       setRatingCount("24");
-      setFile(null);
+      setFiles([]);
       await load();
       alert("Product published!");
     } catch (err: any) {
@@ -207,19 +212,40 @@ export default function AdminPage() {
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c4950] mb-1">
                   Category <span className="text-[#9f2b4e]">*</span>
                 </label>
                 <select
                   value={category}
-                  onChange={(e) => setCategory(e.target.value)}
+                  onChange={(e) => {
+                    const nextCat = e.target.value;
+                    setCategory(nextCat);
+                    setSubcategory(SUBCATEGORIES[nextCat]?.[0] ?? "");
+                  }}
                   className="w-full border border-[#e7d8d3] focus:border-[#9f2b4e] rounded-xl px-3 py-2.5 text-sm bg-white outline-none"
                 >
-                  {CATEGORIES.filter((c) => c !== "For You" && c !== "Sale").map((c) => (
+                  {CATEGORIES.filter((c) => c !== "For You").map((c) => (
                     <option key={c} value={c}>
                       {c}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c4950] mb-1">
+                  Subcategory <span className="text-[#9f2b4e]">*</span>
+                </label>
+                <select
+                  value={subcategory}
+                  onChange={(e) => setSubcategory(e.target.value)}
+                  className="w-full border border-[#e7d8d3] focus:border-[#9f2b4e] rounded-xl px-3 py-2.5 text-sm bg-white outline-none"
+                >
+                  {(SUBCATEGORIES[category] ?? []).map((sub) => (
+                    <option key={sub} value={sub}>
+                      {sub}
                     </option>
                   ))}
                 </select>
@@ -289,14 +315,48 @@ export default function AdminPage() {
 
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#5c4950] mb-1">
-                Product Photo (Portrait 3:4 recommended) <span className="text-[#9f2b4e]">*</span>
+                Product Photos — select 1 or more (Portrait 3:4 recommended){" "}
+                <span className="text-[#9f2b4e]">*</span>
               </label>
               <input
                 type="file"
                 accept="image/*"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                multiple
+                onChange={(e) => {
+                  const picked = Array.from(e.target.files ?? []);
+                  if (picked.length > 0) {
+                    setFiles((prev) => [...prev, ...picked]);
+                  }
+                  e.target.value = "";
+                }}
                 className="w-full text-xs border border-dashed border-[#d9c4bd] rounded-xl p-3 bg-[#faf5f2]"
               />
+
+              {files.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2.5">
+                  {files.map((f, idx) => (
+                    <div
+                      key={`${f.name}-${idx}`}
+                      className="flex items-center gap-1.5 bg-[#faf5f2] border border-[#e7d8d3] rounded-full pl-2.5 pr-1.5 py-1 text-[11px] text-[#1e1619]"
+                    >
+                      {idx === 0 && (
+                        <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#fde8ef] text-[#9f2b4e]">
+                          Cover
+                        </span>
+                      )}
+                      <span className="max-w-[120px] truncate">{f.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
+                        className="w-4 h-4 rounded-full bg-[#ead8d2] hover:bg-[#9f2b4e] hover:text-white flex items-center justify-center text-[10px] leading-none transition"
+                        aria-label={`Remove ${f.name}`}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -316,7 +376,7 @@ export default function AdminPage() {
               <img src={p.image_url} alt={p.title} className="w-12 h-12 rounded-xl object-cover" />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold truncate">{p.title}</p>
-                <div className="flex items-center gap-2 mt-1">
+                <div className="flex flex-wrap items-center gap-2 mt-1">
                   <input
                     type="number"
                     defaultValue={p.price}
@@ -347,6 +407,52 @@ export default function AdminPage() {
                   >
                     {p.is_sold_out ? "SOLD OUT" : "IN STOCK"}
                   </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <select
+                    value={p.category}
+                    onChange={async (e) => {
+                      const nextCat = e.target.value;
+                      const nextSub = SUBCATEGORIES[nextCat]?.[0] ?? null;
+                      const { error } = await supabase
+                        .from("products")
+                        .update({ category: nextCat, subcategory: nextSub })
+                        .eq("id", p.id);
+                      if (error) return alert(error.message);
+                      await load();
+                    }}
+                    className="border border-[#e7d8d3] rounded-lg px-2 py-0.5 text-[11px] bg-white max-w-[130px]"
+                  >
+                    {!CATEGORIES.some((c) => c === p.category && c !== "For You") && (
+                      <option value={p.category}>{p.category} (old)</option>
+                    )}
+                    {CATEGORIES.filter((c) => c !== "For You").map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                  {(SUBCATEGORIES[p.category] ?? []).length > 0 && (
+                    <select
+                      value={p.subcategory ?? ""}
+                      onChange={async (e) => {
+                        const { error } = await supabase
+                          .from("products")
+                          .update({ subcategory: e.target.value || null })
+                          .eq("id", p.id);
+                        if (error) return alert(error.message);
+                        await load();
+                      }}
+                      className="border border-[#e7d8d3] rounded-lg px-2 py-0.5 text-[11px] bg-white max-w-[150px]"
+                    >
+                      <option value="">No subcategory</option>
+                      {(SUBCATEGORIES[p.category] ?? []).map((sub) => (
+                        <option key={sub} value={sub}>
+                          {sub}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               </div>
               <button

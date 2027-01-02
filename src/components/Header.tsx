@@ -46,7 +46,7 @@ export default function Header({
 
   useEffect(() => {
     if (!searchOpen) return;
-    searchInputRef.current?.focus();
+    searchInputRef.current?.focus({ preventScroll: true });
 
     if (!cachedCatalog) {
       supabase
@@ -161,11 +161,12 @@ export default function Header({
                   <Search className="w-4 h-4 text-[#9f2b4e] shrink-0" strokeWidth={1.8} />
                   <input
                     ref={searchInputRef}
-                    type="text"
+                    type="search"
+                    inputMode="search"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search crochet pieces, bouquets, charms..."
-                    className="w-full min-w-0 bg-transparent text-sm text-[#1e1619] placeholder:text-[#8d767e] outline-none"
+                    className="w-full min-w-0 bg-transparent text-[16px] leading-normal text-[#1e1619] placeholder:text-[#8d767e] outline-none"
                   />
                   {query && (
                     <button
@@ -287,70 +288,70 @@ export default function Header({
                   onClick={() => setMenuOpen(false)}
                   className="fixed inset-0 z-40 bg-[#1e1619]/35 backdrop-blur-[2px]"
                 />
-                <div className="atelier-sheet-in fixed right-3 top-[68px] w-[min(20rem,calc(100vw-1.5rem))] rounded-3xl bg-white text-[#1e1619] border border-[#e6d2cb] shadow-2xl py-2.5 z-50 text-sm">
-                <div className="px-4 py-2 border-b border-[#f0e3de]">
-                  <p className="text-[11px] uppercase tracking-wider text-[#7a686e]">Signed in</p>
-                  <p className="font-semibold text-[#1e1619] truncate">{user.email}</p>
-                </div>
+                <div className="atelier-sheet-in fixed right-3 top-[66px] w-56 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white text-[#1e1619] border border-[#e6d2cb] shadow-2xl py-1.5 z-50 text-[13px]">
+                  <div className="px-3.5 py-2 border-b border-[#f0e3de]">
+                    <p className="text-[10px] uppercase tracking-wider text-[#7a686e]">Signed in</p>
+                    <p className="font-semibold text-[#1e1619] truncate">{user.email}</p>
+                  </div>
 
-                <Link
-                  href="/orders"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2.5 text-[#1e1619] hover:bg-[#fdf3f6]"
-                >
-                  <Package className="w-4 h-4 text-[#9f2b4e]" />
-                  <span>My Orders</span>
-                </Link>
-
-                <Link
-                  href="/saved"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2.5 text-[#1e1619] hover:bg-[#fdf3f6]"
-                >
-                  <Heart className="w-4 h-4 text-[#9f2b4e]" />
-                  <span>Saved Items</span>
-                </Link>
-
-                {isAdmin && (
                   <Link
-                    href="/admin"
+                    href="/orders"
                     onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-4 py-2.5 text-[#1e1619] hover:bg-[#fdf3f6]"
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-[#1e1619] hover:bg-[#fdf3f6]"
                   >
-                    <ShieldCheck className="w-4 h-4 text-[#9f2b4e]" />
-                    <span>Admin Panel</span>
+                    <Package className="w-4 h-4 text-[#6b4c7a] shrink-0" strokeWidth={1.9} />
+                    <span>My Orders</span>
                   </Link>
-                )}
 
-                <div className="border-t border-[#f0e3de] my-1" />
+                  <Link
+                    href="/saved"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-[#1e1619] hover:bg-[#fdf3f6]"
+                  >
+                    <Heart className="w-4 h-4 text-[#9f2b4e] shrink-0" strokeWidth={1.9} />
+                    <span>Saved Items</span>
+                  </Link>
 
-                <Link
-                  href="/terms"
-                  onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-[#3d2f35] hover:bg-[#faf5f2]"
-                >
-                  <FileText className="w-4 h-4 text-[#6e5860]" />
-                  <span>Terms &amp; Policies</span>
-                </Link>
+                  {isAdmin && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3.5 py-2 text-[#1e1619] hover:bg-[#fdf3f6]"
+                    >
+                      <ShieldCheck className="w-4 h-4 text-[#c88a2e] shrink-0" strokeWidth={1.9} />
+                      <span>Admin Panel</span>
+                    </Link>
+                  )}
 
-                <Link
-                  href="/terms#refund-policy"
-                  onClick={() => setMenuOpen(false)}
-                  className="block px-4 py-2 pl-10 text-xs text-[#5c4f54] hover:bg-[#faf5f2]"
-                >
-                  7-Day Refund Policy
-                </Link>
+                  <div className="border-t border-[#f0e3de] my-1" />
 
-                <div className="border-t border-[#f0e3de] mt-1 pt-1">
+                  <Link
+                    href="/terms"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3.5 py-1.5 text-[#3d2f35] hover:bg-[#faf5f2]"
+                  >
+                    <FileText className="w-4 h-4 text-[#4a6b5d] shrink-0" strokeWidth={1.9} />
+                    <span>Terms &amp; Policies</span>
+                  </Link>
+
+                  <Link
+                    href="/terms#refund-policy"
+                    onClick={() => setMenuOpen(false)}
+                    className="block px-3.5 py-1.5 pl-10 text-xs text-[#5c4f54] hover:bg-[#faf5f2]"
+                  >
+                    7-Day Refund Policy
+                  </Link>
+
+                  <div className="border-t border-[#f0e3de] mt-1 pt-1">
                     <button
                       type="button"
                       onClick={async () => {
                         setMenuOpen(false);
                         await signOut();
                       }}
-                      className="w-full flex items-center gap-2.5 px-4 py-2.5 text-[#9f2b4e] font-semibold hover:bg-[#fdf3f6]"
+                      className="w-full flex items-center gap-2.5 px-3.5 py-2 text-[#9f2b4e] font-semibold hover:bg-[#fdf3f6]"
                     >
-                      <LogOut className="w-4 h-4" />
+                      <LogOut className="w-4 h-4 text-[#b84a39] shrink-0" strokeWidth={1.9} />
                       <span>Sign Out</span>
                     </button>
                   </div>
