@@ -21,6 +21,11 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: "The Velvet Yarn | Handmade Crochet India",
   description: "Aesthetic handmade crochet bouquets, tops, bags, plushies & keychains.",
+  icons: {
+    icon: "/logo.jpg",
+    shortcut: "/logo.jpg",
+    apple: "/logo.jpg",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

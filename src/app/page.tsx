@@ -1,8 +1,8 @@
 ﻿"use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Camera, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Header from "@/components/Header";
 import CategoryBar from "@/components/CategoryBar";
 import ProductCard from "@/components/ProductCard";
@@ -57,7 +57,6 @@ export default function HomePage() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<"new" | "low" | "high">("new");
   const [loading, setLoading] = useState(true);
-  const catalogRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -80,13 +79,23 @@ export default function HomePage() {
     setActiveCat(cat);
     setActiveSub("All");
     if (scrollToGrid) {
-      setTimeout(() => {
-        catalogRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 60);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
-  const currentSubs = SUBCATEGORIES[activeCat] ?? [];
+  const currentSubs = useMemo(() => {
+    if (activeCat === "For You") return [];
+    const targetCat = activeCat.trim().toLowerCase();
+    const populated = new Set(
+      products
+        .filter((p) => (p.category ?? "").trim().toLowerCase() === targetCat)
+        .map((p) => (p.subcategory ?? "").trim().toLowerCase())
+        .filter(Boolean)
+    );
+    return (SUBCATEGORIES[activeCat] ?? []).filter((sub) =>
+      populated.has(sub.trim().toLowerCase())
+    );
+  }, [products, activeCat]);
 
   const filtered = useMemo(() => {
     let list = [...products];
@@ -195,10 +204,11 @@ export default function HomePage() {
         </section>
       )}
 
-      <section ref={catalogRef} className="max-w-5xl mx-auto px-0 sm:px-3.5 pt-6 scroll-mt-16">
+      {!showLandingShowcase && (
+      <section className="max-w-5xl mx-auto px-0 sm:px-3.5 pt-6">
         <div className="flex items-center justify-between mb-3 px-3.5 sm:px-0">
           <h2 className="text-xl sm:text-2xl font-serif font-bold text-[#1e1619]">
-            {activeCat === "For You" ? "Trending Drops" : activeCat}
+            {activeCat === "For You" ? "Search Results" : activeCat}
           </h2>
           <select
             value={sort}
@@ -254,64 +264,7 @@ export default function HomePage() {
           </div>
         )}
       </section>
-
-      <footer className="max-w-5xl mx-auto px-3.5 pt-12 pb-6 space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-          <div className="silk-card rounded-2xl p-3.5 flex items-start gap-2.5">
-            <Sparkles className="w-4 h-4 text-[#c88a2e] shrink-0 mt-0.5" strokeWidth={1.9} />
-            <div>
-              <p className="font-semibold text-[#1e1619]">Small-Batch Atelier Craft</p>
-              <p className="text-[#5c4f54]">Hand-stitched bouquets, tops &amp; charms.</p>
-            </div>
-          </div>
-          <div className="silk-card rounded-2xl p-3.5 flex items-start gap-2.5">
-            <Truck className="w-4 h-4 text-[#4a6b5d] shrink-0 mt-0.5" strokeWidth={1.9} />
-            <div>
-              <p className="font-semibold text-[#1e1619]">Shiprocket Express</p>
-              <p className="text-[#5c4f54]">7–9 day pan-India tracked dispatch.</p>
-            </div>
-          </div>
-          <div className="silk-card rounded-2xl p-3.5 flex items-start gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-[#6b4c7a] shrink-0 mt-0.5" strokeWidth={1.9} />
-            <div>
-              <p className="font-semibold text-[#1e1619]">7-Day Refund Window</p>
-              <p className="text-[#5c4f54]">Eligible from delivered date for unused/damaged items.</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="silk-card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#5c4f54]">
-          <div className="flex items-center gap-2.5 text-center sm:text-left">
-            <span className="w-9 h-9 rounded-full bg-[#fde8ef] text-[#9f2b4e] flex items-center justify-center shrink-0">
-              <Camera className="w-4 h-4" strokeWidth={1.7} />
-            </span>
-            <div>
-              <p className="font-serif text-base font-semibold text-[#1e1619]">
-                The Velvet Yarn · 30K+ Community
-              </p>
-              <p>Styled drops, custom gift edits &amp; behind-the-hook reels.</p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-4 font-medium">
-            <Link href="/about" className="text-[#4a3940] hover:text-[#9f2b4e] underline underline-offset-4">
-              About
-            </Link>
-            <Link href="/privacy" className="text-[#4a3940] hover:text-[#9f2b4e] underline underline-offset-4">
-              Privacy
-            </Link>
-            <Link href="/terms" className="text-[#4a3940] hover:text-[#9f2b4e] underline underline-offset-4">
-              Terms
-            </Link>
-            <Link href="/terms#refund-policy" className="text-[#4a3940] hover:text-[#9f2b4e] underline underline-offset-4">
-              Refunds
-            </Link>
-            <a href="mailto:support@thevelvetyarn.com" className="text-[#9f2b4e] font-semibold hover:underline underline-offset-4">
-              support@thevelvetyarn.com
-            </a>
-          </div>
-        </div>
-      </footer>
+      )}
     </main>
   );
 }

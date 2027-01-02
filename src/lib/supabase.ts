@@ -17,7 +17,14 @@ export const CATEGORIES = [
 ] as const;
 
 export const SUBCATEGORIES: Record<string, readonly string[]> = {
-  "For Her": ["Tops & Wearables", "Crochet Bags", "Hair Accessories", "Shrugs & Scarves"],
+  "For Her": [
+    "Flowers",
+    "Soft Toys",
+    "Tops & Wearables",
+    "Crochet Bags",
+    "Hair Accessories",
+    "Shrugs & Scarves",
+  ],
   "For Him": ["Mufflers & Scarves", "Beanies & Caps", "Keychains & Charms", "Desk & Car Accents"],
   "Aesthetic Decors": ["Wall Hangings", "Cushion Covers", "Coasters & Runners", "Vase & Plant Holders"],
   "Aesthetic Gifts": ["Crochet Bouquets", "Plushies", "Gift Hampers", "Custom Orders"],

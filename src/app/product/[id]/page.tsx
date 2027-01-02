@@ -173,7 +173,7 @@ export default function ProductDetailPage() {
   return (
     <main className="min-h-screen velvet-atelier-bg text-[#1e1619] pb-28">
       <div className="fixed top-0 inset-x-0 z-40 lg:sticky">
-        <Header showBack backHref="/" />
+        <Header showBack backHref="/" transparent />
       </div>
 
       <div className="max-w-6xl mx-auto px-0 sm:px-6 pt-0 lg:py-10 space-y-12">
@@ -502,7 +502,7 @@ export default function ProductDetailPage() {
                   <Truck className="w-5 h-5 text-[#4a6b5d] shrink-0 mt-0.5" strokeWidth={1.9} />
                   <div className="space-y-1">
                     <p className="text-base font-bold text-[#1e1619]">
-                      Shiprocket Express · {shippingLabel}
+                      Tracked Express Delivery · {shippingLabel}
                     </p>
                     <p className="text-[#5c4f54]">
                       Insured pan-India dispatch with live AWB tracking sent to your registered email.

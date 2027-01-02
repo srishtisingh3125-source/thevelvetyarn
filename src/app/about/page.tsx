@@ -30,7 +30,7 @@ const PILLARS = [
     color: "text-[#4a6b5d]",
     bg: "bg-[#eef4f1] border-[#cde0d6]",
     title: "Refined Experience & Trust",
-    body: "Curated presentation, insured 7–9 day Shiprocket dispatch across India, and a transparent 7-day refund window crafted around complete peace of mind.",
+    body: "Curated presentation, insured 7–9 day express dispatch across India, and a transparent 7-day refund window crafted around complete peace of mind.",
   },
 ] as const;
 

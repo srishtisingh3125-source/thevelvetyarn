@@ -21,22 +21,38 @@ export default function Header({
   onSearch,
   showBack = false,
   backHref = "/",
+  transparent = false,
 }: {
   search?: string;
   onSearch?: (v: string) => void;
   showBack?: boolean;
   backHref?: string;
+  transparent?: boolean;
 }) {
   const router = useRouter();
   const { user, cartCount, wishlistIds, openAuthModal, signOut, isAdmin } = useStore() as any;
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [localSearch, setLocalSearch] = useState(search);
   const [catalog, setCatalog] = useState<SearchSuggestion[]>(cachedCatalog ?? []);
   const [cartBump, setCartBump] = useState(false);
   const prevCartCount = useRef(cartCount);
   const menuRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!transparent) return;
+    const onScroll = () => setScrolled(window.scrollY > 120);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [transparent]);
+
+  const isOverlay = transparent && !scrolled;
+  const iconPillClass = isOverlay
+    ? "bg-white/75 backdrop-blur-md border border-white/65 shadow-sm hover:bg-white/90"
+    : "hover:bg-[#f5ece8]";
 
   const query = onSearch ? search : localSearch;
   const setQuery = (v: string) => {
@@ -99,13 +115,23 @@ export default function Header({
   }, [menuOpen]);
 
   return (
-    <header className="sticky top-0 z-40 bg-[#fffaf8]/92 backdrop-blur-xl border-b border-[#ead8d2] shadow-[0_6px_24px_-18px_rgba(56,24,36,0.35)]">
+    <header
+      className={`sticky top-0 z-40 transition-colors duration-300 ${
+        isOverlay
+          ? "bg-transparent border-b border-transparent shadow-none"
+          : "bg-[#fffaf8]/92 backdrop-blur-xl border-b border-[#ead8d2] shadow-[0_6px_24px_-18px_rgba(56,24,36,0.35)]"
+      }`}
+    >
       <div className="max-w-5xl mx-auto px-3 py-2.5 flex items-center gap-2.5">
         {showBack && (
           <button
             type="button"
             onClick={() => (backHref ? router.push(backHref) : router.back())}
-            className="shrink-0 w-11 h-11 rounded-full bg-[#f5ece8] hover:bg-[#ead8d2] border border-[#e3cdc6] flex items-center justify-center active:scale-95 transition"
+            className={`shrink-0 w-11 h-11 rounded-full flex items-center justify-center active:scale-95 transition ${
+              isOverlay
+                ? "bg-white/75 backdrop-blur-md border border-white/65 shadow-sm hover:bg-white/90"
+                : "bg-[#f5ece8] hover:bg-[#ead8d2] border border-[#e3cdc6]"
+            }`}
             aria-label="Go back"
           >
             <ArrowLeft className="w-4 h-4 text-[#3b5b7a]" strokeWidth={1.9} />
@@ -115,24 +141,13 @@ export default function Header({
         <Link
           href="/"
           aria-label="The Velvet Yarn home"
-          className="shrink-0 px-2.5 h-11 rounded-full bg-white/90 hover:bg-[#faf5f2] border border-[#e6d2cb] flex flex-col justify-center leading-none shadow-2xs transition"
+          className="shrink-0 w-11 h-11 rounded-full overflow-hidden bg-[#f8f5ec] border border-[#e6d2cb] flex items-center justify-center shadow-sm active:scale-95 transition"
         >
-          <span className="font-serif text-[13px] font-semibold tracking-tight text-[#141012]">
-            velvet
-          </span>
-          <svg
-            viewBox="0 0 44 10"
-            className="w-9 h-2.5 -mt-0.5"
-            aria-hidden="true"
-          >
-            <path
-              d="M1 6 C5 1, 9 9, 13 5 C17 1, 21 9, 25 5 C29 1, 33 9, 37 5 C40 2, 42 5, 43 5"
-              fill="none"
-              stroke="#9f2b4e"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-            />
-          </svg>
+          <img
+            src="/logo.jpg"
+            alt="The Velvet Yarn"
+            className="w-full h-full object-cover"
+          />
         </Link>
 
         <div className="flex-1" />
@@ -142,7 +157,7 @@ export default function Header({
           onClick={() => setSearchOpen(true)}
           aria-label="Search products"
           aria-expanded={searchOpen}
-          className="relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:bg-[#f5ece8] hover:text-[#9f2b4e] active:scale-95 transition shrink-0"
+          className={`relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:text-[#9f2b4e] active:scale-95 transition shrink-0 ${iconPillClass}`}
         >
           <Search className="w-5 h-5 text-[#6b4c7a]" strokeWidth={1.9} />
         </button>
@@ -236,9 +251,9 @@ export default function Header({
           </>
         )}
 
-        <Link
+       <Link
           href="/saved"
-          className="relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:bg-[#f5ece8] hover:text-[#9f2b4e] transition shrink-0"
+          className={`relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:text-[#9f2b4e] transition shrink-0 ${iconPillClass}`}
           aria-label="Saved items"
         >
           <Heart className="w-5 h-5 text-[#9f2b4e]" strokeWidth={1.9} />
@@ -251,8 +266,8 @@ export default function Header({
 
         <Link
           href="/cart"
-          className={`relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:bg-[#f5ece8] hover:text-[#9f2b4e] transition-transform duration-300 ease-out shrink-0 ${
-            cartBump ? "scale-125 bg-[#fdf3f6] text-[#9f2b4e]" : "scale-100"
+          className={`relative w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:text-[#9f2b4e] transition-transform duration-300 ease-out shrink-0 ${
+            cartBump ? "scale-125 bg-[#fdf3f6] text-[#9f2b4e]" : `scale-100 ${iconPillClass}`
           }`}
           aria-label="Cart"
         >
@@ -363,7 +378,7 @@ export default function Header({
           <button
             type="button"
             onClick={() => openAuthModal("Sign in with Gmail to access your account")}
-            className="w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] hover:bg-[#f5ece8] transition shrink-0"
+            className={`w-11 h-11 rounded-full flex items-center justify-center text-[#2b1820] transition shrink-0 ${iconPillClass}`}
             aria-label="Sign in"
           >
             <User className="w-5 h-5 text-[#4a6b5d]" strokeWidth={1.9} />
