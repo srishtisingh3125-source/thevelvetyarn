@@ -287,7 +287,7 @@ function CheckoutForm() {
               Delivery Details
             </p>
             <span className="text-[10px] uppercase tracking-[0.14em] text-[#8d767e]">
-              * Mandatory
+              * Required
             </span>
           </div>
 
@@ -460,7 +460,7 @@ function CheckoutForm() {
         </div>
 
         <div className="silk-card rounded-3xl p-4 space-y-1.5 text-xs text-[#5c4f54]">
-          <p className="text-sm font-semibold text-[#1e1619]">Estimated Shipping (Shiprocket)</p>
+          <p className="text-sm font-semibold text-[#1e1619]">Estimated Shipping</p>
           <p>
             Expected delivery: <strong className="text-[#1e1619]">{previewWindow.label}</strong> from order date.
           </p>
